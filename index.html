@@ -173,7 +173,7 @@ select{font-family:inherit; font-size:1rem; padding:6px 10px; border-radius:12px
 </head>
 <body>
 <div id="app">
-  <div id="banner">🍳 クッキング街道 <span class="ver">バージョン 3</span></div>
+  <div id="banner">🍳 クッキング街道 <span class="ver">バージョン 4</span></div>
 
   <!-- ===== セーブスロット ===== -->
   <section id="scr-slots">
@@ -242,9 +242,9 @@ select{font-family:inherit; font-size:1rem; padding:6px 10px; border-radius:12px
 <script>
 "use strict";
 /* ============================================================
-   クッキング街道 バージョン3
+   クッキング街道 バージョン4
    ============================================================ */
-const VERSION = "3";
+const VERSION = "4";
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 const yen = n => "¥" + Math.round(n).toLocaleString("ja-JP");
@@ -277,7 +277,7 @@ const METHOD_SUFFIX = {
   steam:["蒸し","のせいろ蒸し","のふんわり蒸し","の包み蒸し"],
 };
 
-/* ================= 食材（255種） =================
+/* ================= 食材（256種） =================
    [id, 名前, 絵文字, 基準価格, カテゴリ, タグ, 得意な調理法] */
 const ING = [
 ["onion","玉ねぎ","🧅",60,"野菜",["洋","旨","甘"],["grill","boil","fry","mix"]],
@@ -375,6 +375,7 @@ const ING = [
 ["consomme","コンソメ","🍲",70,"調味料",["洋","旨","塩"],["boil","warm","mix"]],
 ["ramensoup","ラーメンスープ","🍜",150,"調味料",["中","旨","温"],["boil","warm","mix"]],
 ["toban","豆板醤","🌶️",100,"調味料",["中","辛"],["boil","grill","mix"]],
+["malasoup","麻辣スープの素","🥘",180,"調味料",["中","辛","旨","温"],["boil","warm","mix"]],
 ["apple","りんご","🍎",120,"果物",["甘","酸","冷"],["cut","mix","chill","grill"]],
 ["banana","バナナ","🍌",60,"果物",["甘","デザート"],["cut","mix","chill","grill"]],
 ["ichigo","いちご","🍓",300,"果物",["甘","酸","デザート","冷"],["cut","mix","chill"]],
@@ -542,7 +543,7 @@ const ING_CATS = ["野菜","肉","魚介","主食","豆・乾物","乳製品・�
 /* 相性が悪いタグの組み合わせ */
 const CONFLICTS = [["甘","辛",22],["甘","海",15],["甘","塩",10],["苦","甘",6],["酸","こってり",6]];
 
-/* ================= ジャンル（44種） =================
+/* ================= ジャンル（46種） =================
    [id, カテゴリ, 名前, アイコン, テント色, 説明, 来やすい客層, 得意タグ, 得意調理法, 看板食材] */
 const GENRES = [
 ["teishoku","和食","定食屋","🍱","#e08a3c","ごはん・味噌汁・おかずの安心感。毎日通える店。",["salary","family","regular"],["和","主食","旨"],"boil",["rice","miso","salmon","egg"]],
@@ -554,6 +555,7 @@ const GENRES = [
 ["onigiri","和食","おにぎり屋","🍙","#5b8c5a","握りたてのおにぎりと具だくさん味噌汁。",["young","ol","family"],["和","主食","海"],"mix",["rice","nori","salmon","miso"]],
 ["izakaya","和食","居酒屋","🏮","#b03a2e","お酒と一品料理で夜を楽しむ大人の店。",["salary","regular","couple"],["和","肉","海","塩"],"grill",["chicken","ebi","edamame","potato"]],
 ["nabe","和食","鍋・もつ煮屋","🍲","#a0522d","ぐつぐつ煮込む鍋で体も心もぽかぽか。",["family","regular","salary"],["和","肉","旨","温"],"boil",["horumon","cabbage","miso","tofu"]],
+["shabushabu","和食","しゃぶしゃぶ専門店","🍲","#2e7d6b","薄切り肉を出汁でしゃぶしゃぶ。ポン酢とごまだれで楽しむ鍋の王様。",["family","couple","regular"],["和","肉","旨","温"],"boil",["beef","pork","dashi","hakusai"]],
 ["wagashi","和食","和菓子屋","🍡","#c98ba6","季節を映す上品な甘さの和スイーツ。",["elder","ol","tourist"],["和","甘","デザート"],"steam",["anko","mochi","matcha","azuki"]],
 ["bento","和食","弁当屋","🍱","#d9a441","お昼の味方。手作りおかずがぎっしり。",["salary","ol","family"],["和","主食","肉"],"grill",["rice","chicken","egg","broccoli"]],
 ["yakiniku","専門・その他","焼肉屋","🥩","#8e2f26","自分で焼く楽しさと肉の旨み。",["family","young","couple"],["肉","旨","こってり"],"grill",["beef","gyutan","pork","negi"]],
@@ -571,6 +573,7 @@ const GENRES = [
 ["gyoza","中華・アジア","餃子専門店","🥟","#cf6b32","パリッと焼けた餃子が主役。",["salary","family","young"],["中","肉"],"grill",["gyozakawa","mince","cabbage","ninniku"]],
 ["curry","中華・アジア","カレー屋","🍛","#b8860b","スパイス香るカレーで元気をチャージ。",["young","salary","family"],["辛","旨","主食"],"boil",["rice","curryko","potato","onion"]],
 ["ethnic","中華・アジア","アジアエスニック","🌶️","#2e8b74","辛くて香る南国の味。",["young","ol","tourist"],["辛","酸","中"],"grill",["chicken","togarashi","lemon","rice"]],
+["malatang","中華・アジア","麻辣湯専門店","🌶️","#c22f1d","痺れる辛さの麻辣スープに好きな具材を入れて煮込む、やみつきになる一杯。",["young","salary","ol"],["中","辛","旨","温"],"boil",["harusame","malasoup","tofu","hakusai"]],
 ["burger","軽食・ファスト","ハンバーガー店","🍔","#e67e22","肉汁あふれるバーガーとポテト。",["young","family","tourist"],["洋","肉","主食"],"grill",["bread","mince","cheese","potato"]],
 ["takoyaki","軽食・ファスト","たこ焼き・屋台","🐙","#c94f30","外カリ中トロ。祭りの味。",["young","family","tourist"],["和","海","主食"],"grill",["flour","tako","negi","sauce"]],
 ["okonomi","軽食・ファスト","お好み焼き屋","🥞","#a85b2a","鉄板の上でジュージュー焼く広島・関西の味。",["family","young","regular"],["和","主食","こってり"],"grill",["flour","cabbage","pork","mayo"]],
@@ -588,6 +591,7 @@ const GENRES = [
 ["showcase","専門・その他","ショーウィンドウ惣菜店","🪟","#8f7fb8","見て選ぶ楽しさ。宝石箱みたいな惣菜店。",["ol","family","tourist"],["洋","和","旨"],"cut",["salmon","potato","egg","tomato"]],
 ["senmon","専門・その他","なんでも専門店","⭐","#607d8b","店主のこだわりが爆発する個性派の店。",["regular","tourist","young"],["旨"],"grill",["beef","potato","cheese","egg"]],
 ["saladbar","専門・その他","サラダバー・健康食店","🥗","#4caf7d","野菜たっぷり、体にやさしい一皿。",["health","ol","elder"],["さっぱり","健康","冷"],"cut",["lettuce","avocado","tomato","yogurt"]],
+["buffet","専門・その他","ビュッフェ・バイキング","🍽️","#8e6bc8","和洋中もスイーツも食べ放題！色々な料理を少しずつ楽しめる店。",["family","young","tourist"],["洋","和","旨"],"mix",["rice","pasta","beef","sponge"]],
 ];
 /* ジャンルごとのベース食材（開店時の初期装備：最初から在庫に入っている） */
 const GENRE_BASE = {
@@ -602,6 +606,9 @@ const GENRE_BASE = {
   bakery:["flour","butter"], cafe:["coffee"], cake:["sponge"], sweets:["custard"],
   cookie:["cookiedough"], gelato:["milk"], tapioca:["tapioca"], fruitparlor:["cream"],
   deli:["mayo"], showcase:["potato"], senmon:["rice"], saladbar:["lettuce"],
+  shabushabu:["beef","pork","dashi","ponzu","gomadare","hakusai","negi","tofu","shiitake","shungiku"],
+  malatang:["malasoup","harusame","toban","togarashi","tofu","hakusai","moyashi","mushroom","pork","dashi"],
+  buffet:["rice","pasta","beef","chicken","egg","cheese","potato","tomato","sponge","cream"],
 };
 const GENRE_BY_ID = {}; GENRES.forEach(a=>{ GENRE_BY_ID[a[0]]={id:a[0],cat:a[1],name:a[2],icon:a[3],color:a[4],desc:a[5],clients:a[6],tags:a[7],method:a[8],sigs:a[9].filter(id=>ING_BY_ID[id]),base:(GENRE_BASE[a[0]]||[]).filter(id=>ING_BY_ID[id])}; });
 const GENRE_CATS = ["和食","洋食・世界","中華・アジア","麺類","軽食・ファスト","スイーツ・カフェ","専門・その他"];
