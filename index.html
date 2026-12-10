@@ -1,0 +1,1438 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>クッキング街道</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+:root{
+  --bg:#fdf3e3; --bg2:#ffe9c9; --card:#fffdf8; --ink:#4a3428; --ink2:#8a6f5c;
+  --line:#f0dcc0; --accent:#ff8a5c; --accent2:#ffb347; --good:#58b368; --bad:#e5604f;
+  --sky:#bfe8ff; --road:#9aa3ad; --chip:#fff3df; --shadow:0 3px 0 rgba(160,110,60,.18);
+  --btn:#ff8a5c; --btn-ink:#fff;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#241b16; --bg2:#2e211a; --card:#33261e; --ink:#f5e6d5; --ink2:#c4a88f;
+    --line:#4d382a; --accent:#ff9d6e; --accent2:#ffb763; --good:#6fce7f; --bad:#ff7a66;
+    --sky:#274b63; --road:#555f68; --chip:#3d2c21; --shadow:0 3px 0 rgba(0,0,0,.35);
+    --btn:#e06f3e; --btn-ink:#fff;
+  }
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;}
+body{
+  font-family:"M PLUS Rounded 1c",system-ui,sans-serif; color:var(--ink);
+  background:linear-gradient(180deg,var(--bg) 0%,var(--bg2) 100%);
+  min-height:100dvh;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+}
+button,[role="button"],select,input:not([type="checkbox"]){min-height:2.25rem;}
+button{font-family:inherit; cursor:pointer;}
+#app{max-width:520px;margin:0 auto;padding:0 10px 90px;}
+h1,h2,h3{margin:.2em 0;}
+.small{font-size:.82rem;color:var(--ink2);}
+.yen{font-variant-numeric:tabular-nums;}
+
+/* ===== バナー ===== */
+#banner{
+  margin:10px 0 8px; padding:10px 14px; border-radius:16px; text-align:center;
+  background:linear-gradient(90deg,#ff8a5c,#ffb347); color:#fff;
+  font-weight:800; font-size:1.15rem; letter-spacing:.04em;
+  box-shadow:var(--shadow); text-shadow:0 1px 2px rgba(120,50,0,.35);
+}
+#banner .ver{font-size:.85rem; background:rgba(255,255,255,.28); border-radius:999px; padding:2px 10px; margin-left:6px;}
+
+/* ===== 共通カード・ボタン ===== */
+.card{background:var(--card); border:2px solid var(--line); border-radius:18px; padding:12px; margin:10px 0; box-shadow:var(--shadow);}
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  border:none; border-radius:999px; padding:8px 18px; font-weight:700; font-size:1rem;
+  background:var(--btn); color:var(--btn-ink); box-shadow:var(--shadow);
+}
+.btn:active{transform:translateY(2px); box-shadow:none;}
+.btn.sub{background:var(--chip); color:var(--ink); border:2px solid var(--line); box-shadow:none;}
+.btn.good{background:var(--good);}
+.btn.bad{background:var(--bad);}
+.btn:disabled{opacity:.45; pointer-events:none;}
+.btn.big{width:100%; padding:12px; font-size:1.1rem;}
+.chip{display:inline-block; background:var(--chip); border:1.5px solid var(--line); border-radius:999px; padding:2px 10px; font-size:.8rem; font-weight:700; margin:2px;}
+input[type="text"],input[type="number"]{
+  font-family:inherit; font-size:1rem; padding:8px 12px; border-radius:12px;
+  border:2px solid var(--line); background:var(--card); color:var(--ink); width:100%;
+}
+select{font-family:inherit; font-size:1rem; padding:6px 10px; border-radius:12px; border:2px solid var(--line); background:var(--card); color:var(--ink);}
+.up{color:var(--bad); font-weight:700;}
+.down{color:var(--good); font-weight:700;}
+.stars{color:#f5a623; letter-spacing:2px;}
+
+/* ===== スロット ===== */
+.slot{border:2.5px dashed var(--line); border-radius:18px; padding:14px; margin:10px 0; background:var(--card);}
+.slot.filled{border-style:solid;}
+.slot .row{display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;}
+
+/* ===== ジャンル選択 ===== */
+.gtabs{display:flex; gap:6px; overflow-x:auto; padding:4px 0; scrollbar-width:none;}
+.gtabs::-webkit-scrollbar{display:none;}
+.gtab{flex:0 0 auto; border:2px solid var(--line); background:var(--card); color:var(--ink); border-radius:999px; padding:6px 14px; font-weight:700; min-height:2.4rem;}
+.gtab.on{background:var(--accent); color:#fff; border-color:var(--accent);}
+.ggrid{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;}
+.gcard{border:2.5px solid var(--line); border-radius:16px; padding:10px; background:var(--card); text-align:left; width:100%;}
+.gcard.on{border-color:var(--accent); background:var(--chip);}
+.gcard .gi{font-size:1.7rem;}
+.gcard .gn{font-weight:800; font-size:.98rem;}
+.gcard .gd{font-size:.74rem; color:var(--ink2); line-height:1.35;}
+
+/* ===== HUD ===== */
+#hud{display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:8px 0;}
+#hud .chip{font-size:.86rem;}
+#shopname{font-size:1.25rem; font-weight:800;}
+#steps{display:flex; gap:4px; margin:8px 0;}
+.step{flex:1; text-align:center; font-size:.72rem; font-weight:700; padding:6px 2px; border-radius:10px; background:var(--chip); border:2px solid var(--line); color:var(--ink2);}
+.step.now{background:var(--accent); color:#fff; border-color:var(--accent);}
+.step.done{background:var(--good); color:#fff; border-color:var(--good);}
+
+/* ===== 通り（店の見た目） ===== */
+#street{border-radius:18px; overflow:hidden; border:2px solid var(--line); background:var(--sky);}
+.shopview{padding:10px 12px 6px; text-align:center;}
+.awning{height:20px; border-radius:10px 10px 0 0; margin:0 14px;}
+.shopbody{background:var(--card); margin:0 14px; border-radius:0 0 12px 12px; padding:6px 8px 10px; border:2px solid var(--line); border-top:none;}
+.sign{font-weight:800; font-size:1.05rem;}
+.road{background:var(--road); color:#fff; text-align:center; font-size:.75rem; padding:5px; letter-spacing:.5em;}
+.shopview.friend .shopbody{opacity:.97;}
+
+/* ===== 下部ナビ ===== */
+#nav{
+  position:fixed; left:50%; transform:translateX(-50%); bottom:0; width:100%; max-width:520px;
+  display:flex; gap:4px; padding:8px 8px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  background:var(--card); border-top:2px solid var(--line); z-index:40;
+}
+#nav button{flex:1; border:2px solid var(--line); background:var(--chip); color:var(--ink); border-radius:14px; font-weight:800; font-size:.8rem; padding:8px 2px; min-height:3rem;}
+#nav button.on{background:var(--accent); color:#fff; border-color:var(--accent);}
+
+/* ===== 仕入れ ===== */
+.supbtns{display:flex; gap:6px; margin:6px 0;}
+.supbtn{flex:1; border:2px solid var(--line); background:var(--card); border-radius:14px; padding:8px 4px; font-weight:800; color:var(--ink);}
+.supbtn.on{background:var(--accent2); border-color:var(--accent);}
+.ingrow{display:flex; align-items:center; gap:8px; padding:8px 6px; border-bottom:1.5px dashed var(--line);}
+.ingrow:last-child{border-bottom:none;}
+.ingrow .em{font-size:1.5rem; width:36px; text-align:center;}
+.ingrow .nm{font-weight:700; font-size:.95rem;}
+.ingrow .pr{margin-left:auto; text-align:right;}
+.qtybtn{width:40px; height:40px; border-radius:50%; border:2px solid var(--line); background:var(--chip); font-size:1.15rem; font-weight:800; color:var(--ink);}
+.salebadge{background:var(--bad); color:#fff; font-size:.68rem; border-radius:6px; padding:1px 6px; font-weight:800;}
+
+/* ===== 開発 ===== */
+.pickgrid{display:grid; grid-template-columns:repeat(4,1fr); gap:6px;}
+.pick{border:2px solid var(--line); background:var(--card); border-radius:12px; padding:6px 2px; font-size:.72rem; font-weight:700; color:var(--ink); text-align:center;}
+.pick .em{display:block; font-size:1.3rem;}
+.pick.on{border-color:var(--accent); background:var(--chip);}
+.pick .stk{display:block; color:var(--ink2); font-size:.66rem;}
+.mgrid{display:grid; grid-template-columns:repeat(4,1fr); gap:6px;}
+.mbtn{border:2px solid var(--line); background:var(--card); border-radius:12px; padding:8px 2px; font-weight:800; color:var(--ink); font-size:.85rem;}
+.mbtn.on{background:var(--accent); color:#fff; border-color:var(--accent);}
+.mbtn.lock{opacity:.55;}
+
+/* ===== レシピ・メニュー ===== */
+.recipe{border:2px solid var(--line); border-radius:14px; padding:10px; margin:8px 0; background:var(--card);}
+.recipe .rn{font-weight:800; font-size:1.02rem;}
+.tag{display:inline-block; font-size:.68rem; background:var(--chip); border:1px solid var(--line); border-radius:999px; padding:0 7px; margin:1px; font-weight:700;}
+.fail{border-color:var(--bad); background:rgba(229,96,79,.07);}
+.tastebar{height:10px; border-radius:99px; background:var(--line); overflow:hidden; margin:4px 0;}
+.tastebar i{display:block; height:100%; background:linear-gradient(90deg,#ffb347,#ff8a5c);}
+
+/* ===== 営業 ===== */
+#stage{min-height:120px; text-align:center; padding:10px;}
+.cust{font-size:2rem; display:inline-block; margin:2px;}
+#bizlog{max-height:220px; overflow-y:auto; font-size:.86rem; line-height:1.5;}
+.review{border-left:5px solid var(--accent2); background:var(--chip); border-radius:10px; padding:8px 10px; margin:6px 0; font-size:.88rem;}
+.review.badrev{border-left-color:var(--bad);}
+
+/* ===== 通信ログ・モーダル ===== */
+#netlog{background:#2b211b; color:#b8f5b0; font-family:monospace; font-size:.72rem; border-radius:12px; padding:8px; height:130px; overflow-y:auto; white-space:pre-wrap; word-break:break-all;}
+@media (prefers-color-scheme: dark){ #netlog{background:#14100d;} }
+#overlay{position:fixed; inset:0; background:rgba(40,20,5,.55); display:none; align-items:center; justify-content:center; z-index:80; padding:16px;}
+#overlay.show{display:flex;}
+#modal{background:var(--card); color:var(--ink); border-radius:20px; padding:18px; width:100%; max-width:440px; max-height:86dvh; overflow-y:auto; border:2px solid var(--line);}
+#toast{
+  position:fixed; left:50%; transform:translateX(-50%); bottom:110px; z-index:90;
+  background:var(--ink); color:var(--bg); padding:10px 18px; border-radius:999px; font-weight:700;
+  opacity:0; pointer-events:none; transition:opacity .25s; max-width:92vw; text-align:center; font-size:.92rem;
+}
+#toast.show{opacity:1;}
+.kv{display:flex; justify-content:space-between; padding:5px 0; border-bottom:1.5px dashed var(--line); font-size:.95rem;}
+.kv:last-child{border-bottom:none;}
+.hidden{display:none !important;}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="banner">🍳 クッキング街道 <span class="ver">バージョン 1</span></div>
+
+  <!-- ===== セーブスロット ===== -->
+  <section id="scr-slots">
+    <div class="card" style="text-align:center">
+      <div style="font-size:2.2rem">🏘️🍜🍰</div>
+      <h2>自分だけのお店を作ろう！</h2>
+      <p class="small">食材100種以上 × 調理法の組み合わせで料理を開発して、<br>お客さんの「食べたい！」に応える経営ゲームです。</p>
+    </div>
+    <div id="slotlist"></div>
+  </section>
+
+  <!-- ===== 新規作成 ===== -->
+  <section id="scr-create" class="hidden">
+    <div class="card">
+      <h3>🏠 新しいお店を作る</h3>
+      <label class="small" style="font-weight:700">店名（自由につけられます）</label>
+      <input type="text" id="newname" maxlength="16" placeholder="例：ほしぞら食堂" />
+      <p class="small">ジャンルは店の個性とボーナスの元です。<b>出せる料理は制限されません</b>（寿司屋でケーキもOK！）。ジャンルと合う料理はお客さんに喜ばれやすくなります。</p>
+    </div>
+    <div class="card">
+      <h3>🍽️ 店のジャンルを選ぶ</h3>
+      <input type="text" id="gsearch" placeholder="🔍 ジャンルを検索（例：ケーキ、麺、焼肉…）" />
+      <div class="gtabs" id="gtabs"></div>
+      <div class="ggrid" id="ggrid"></div>
+      <div id="gdetail" style="margin-top:10px"></div>
+    </div>
+    <button class="btn big" id="btn-create">この店で開店する！ 🎉</button>
+    <button class="btn sub big" id="btn-back-slots" style="margin-top:8px">← もどる</button>
+  </section>
+
+  <!-- ===== ゲーム画面 ===== -->
+  <section id="scr-game" class="hidden">
+    <div style="display:flex; align-items:baseline; gap:8px; flex-wrap:wrap">
+      <span id="shopname"></span>
+      <span class="chip" id="hud-genre"></span>
+      <span class="chip">店レベル <b id="hud-level"></b></span>
+    </div>
+    <div id="hud">
+      <span class="chip">📅 <b id="hud-day"></b></span>
+      <span class="chip" id="hud-weather"></span>
+      <span class="chip">💰 <b class="yen" id="hud-money"></b></span>
+      <span class="chip">⭐ <b id="hud-stars"></b></span>
+      <span class="chip">🪑 席 <b id="hud-seats"></b></span>
+    </div>
+    <div id="steps"></div>
+    <div id="street"></div>
+    <div id="panel"></div>
+  </section>
+</div>
+
+<nav id="nav" class="hidden">
+  <button data-view="buy">🧺<br>仕入れ</button>
+  <button data-view="cook">🍳<br>開発</button>
+  <button data-view="menu">📋<br>メニュー</button>
+  <button data-view="biz">🏮<br>営業</button>
+  <button data-view="grow">🔨<br>拡張</button>
+  <button data-view="net">📡<br>通信</button>
+</nav>
+
+<div id="overlay"><div id="modal"></div></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   クッキング街道 バージョン1
+   ============================================================ */
+const VERSION = "1";
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const yen = n => "¥" + Math.round(n).toLocaleString("ja-JP");
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2400); }
+function modal(html){ $("#modal").innerHTML=html; $("#overlay").classList.add("show"); }
+function closeModal(){ $("#overlay").classList.remove("show"); }
+$("#overlay").addEventListener("click", e=>{ if(e.target.id==="overlay") closeModal(); });
+function rng(seed){ let x=seed%2147483647; if(x<=0)x+=2147483646; return ()=> (x = x*16807%2147483647)/2147483647; }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+/* ================= 調理法 ================= */
+const METHODS = {
+  cut:  {name:"切る",   icon:"🔪", warm:false},
+  mix:  {name:"混ぜる", icon:"🥗", warm:false},
+  chill:{name:"冷やす", icon:"🧊", warm:false, equip:"fridge", equipName:"業務用冷蔵庫"},
+  warm: {name:"温める", icon:"♨️", warm:true},
+  grill:{name:"焼く",   icon:"🔥", warm:true},
+  boil: {name:"煮る",   icon:"🍲", warm:true},
+  fry:  {name:"揚げる", icon:"🍤", warm:true, equip:"fryer", equipName:"フライヤー"},
+  steam:{name:"蒸す",   icon:"💨", warm:true, equip:"steamer", equipName:"蒸し器"},
+};
+const METHOD_SUFFIX = {
+  cut:["のサラダ","のカルパッチョ","の盛り合わせ","のあえ物"],
+  mix:["ミックス","の和え物","サラダ","のマリネ"],
+  chill:["の冷製","ひんやりデザート","のシャーベット","冷たいサラダ"],
+  warm:["のスープ","の温菜","のポトフ","のあったか煮"],
+  grill:["焼き","のグリル","のステーキ","の香ばし焼き"],
+  boil:["の煮込み","煮","のシチュー","のほっこり煮"],
+  fry:["フライ","の天ぷら","の唐揚げ","のサクサク揚げ"],
+  steam:["蒸し","のせいろ蒸し","のふんわり蒸し","の包み蒸し"],
+};
+
+/* ================= 食材（124種） =================
+   [id, 名前, 絵文字, 基準価格, カテゴリ, タグ, 得意な調理法] */
+const ING = [
+["onion","玉ねぎ","🧅",60,"野菜",["洋","旨","甘"],["grill","boil","fry","mix"]],
+["potato","じゃがいも","🥔",50,"野菜",["洋","主食","旨"],["boil","fry","grill","steam"]],
+["carrot","にんじん","🥕",40,"野菜",["和","洋","甘"],["boil","grill","cut","steam"]],
+["cabbage","キャベツ","🥬",80,"野菜",["和","洋","さっぱり"],["cut","mix","boil","grill"]],
+["tomato","トマト","🍅",90,"野菜",["洋","酸","さっぱり"],["cut","mix","boil","chill"]],
+["cucumber","きゅうり","🥒",40,"野菜",["和","さっぱり","冷"],["cut","mix","chill"]],
+["nasu","なす","🍆",70,"野菜",["和","旨"],["grill","fry","boil","steam"]],
+["piman","ピーマン","🫑",60,"野菜",["洋","中"],["grill","fry","boil","cut"]],
+["spinach","ほうれん草","🌿",70,"野菜",["和","洋","健康"],["boil","mix","steam","cut"]],
+["lettuce","レタス","🥗",90,"野菜",["洋","さっぱり","冷"],["cut","mix","chill"]],
+["daikon","大根","🫜",70,"野菜",["和","さっぱり"],["boil","cut","grill"]],
+["gobo","ごぼう","🪵",80,"野菜",["和","旨"],["boil","fry","grill"]],
+["renkon","れんこん","🪷",120,"野菜",["和"],["fry","boil","grill","cut"]],
+["kabocha","かぼちゃ","🎃",100,"野菜",["和","洋","甘"],["steam","boil","fry","grill"]],
+["satsuma","さつまいも","🍠",80,"野菜",["和","甘","デザート"],["steam","grill","boil","fry"]],
+["corn","とうもろこし","🌽",90,"野菜",["洋","甘"],["grill","boil","steam","mix"]],
+["broccoli","ブロッコリー","🥦",110,"野菜",["洋","健康"],["steam","boil","mix","grill"]],
+["avocado","アボカド","🥑",150,"野菜",["洋","こってり","冷"],["cut","mix","chill"]],
+["mushroom","きのこ","🍄",120,"野菜",["和","洋","旨"],["grill","boil","steam","fry"]],
+["shiitake","しいたけ","🍄‍🟫",150,"野菜",["和","旨"],["grill","boil","steam"]],
+["moyashi","もやし","🌱",30,"野菜",["中","和","さっぱり"],["grill","boil","mix"]],
+["negi","ねぎ","🧄",60,"野菜",["和","中","旨"],["grill","boil","cut","mix"]],
+["shoga","生姜","🫚",50,"野菜",["和","中","辛"],["cut","mix","boil"]],
+["ninniku","にんにく","🧄",60,"野菜",["洋","中","旨","こってり"],["grill","fry","boil","mix"]],
+["togarashi","唐辛子","🌶️",70,"野菜",["中","辛"],["mix","boil","grill"]],
+["beef","牛肉","🥩",450,"肉",["洋","肉","旨","こってり"],["grill","boil","fry","steam"]],
+["pork","豚肉","🐖",220,"肉",["和","洋","中","肉","旨"],["grill","boil","fry","steam"]],
+["chicken","鶏肉","🍗",180,"肉",["和","洋","肉"],["grill","fry","boil","steam"]],
+["mince","ひき肉","🥙",250,"肉",["洋","中","肉","旨"],["grill","boil","fry","mix"]],
+["bacon","ベーコン","🥓",200,"肉",["洋","肉","塩","こってり"],["grill","fry","mix","boil"]],
+["ham","ハム","🍖",180,"肉",["洋","肉","塩"],["cut","mix","grill","chill"]],
+["sausage","ソーセージ","🌭",160,"肉",["洋","肉","塩"],["grill","boil","fry"]],
+["duck","鴨肉","🦆",380,"肉",["和","洋","肉","旨"],["grill","boil","steam"]],
+["lamb","ラム肉","🐑",420,"肉",["洋","肉"],["grill","boil","steam"]],
+["gyutan","牛タン","👅",500,"肉",["和","肉","塩"],["grill","boil"]],
+["horumon","ホルモン","🍢",300,"肉",["和","肉","こってり"],["grill","boil","fry"]],
+["lever","レバー","🫀",200,"肉",["和","洋","肉"],["grill","boil","fry"]],
+["maguro","まぐろ","🐟",600,"魚介",["和","海","旨"],["cut","grill","chill","mix"]],
+["salmon","サーモン","🐠",450,"魚介",["和","洋","海"],["cut","grill","chill","steam"]],
+["saba","さば","🐟",220,"魚介",["和","海"],["grill","boil","fry"]],
+["aji","あじ","🐡",180,"魚介",["和","海"],["cut","grill","fry","chill"]],
+["iwashi","いわし","🐟",120,"魚介",["和","海"],["grill","boil","fry"]],
+["tai","たい","🐠",500,"魚介",["和","海","旨"],["cut","steam","grill","boil"]],
+["buri","ぶり","🐟",400,"魚介",["和","海"],["cut","grill","boil","chill"]],
+["ebi","えび","🦐",400,"魚介",["和","洋","中","海"],["fry","grill","boil","steam"]],
+["ika","いか","🦑",250,"魚介",["和","海"],["cut","grill","fry","boil"]],
+["tako","たこ","🐙",350,"魚介",["和","海"],["cut","boil","grill","mix"]],
+["hotate","ほたて","🦪",450,"魚介",["和","洋","海","旨"],["cut","grill","steam","chill"]],
+["kani","かに","🦀",800,"魚介",["和","海","旨"],["steam","boil","cut","mix"]],
+["unagi","うなぎ","🐍",900,"魚介",["和","海","旨","こってり"],["grill","steam"]],
+["asari","あさり","🐚",200,"魚介",["和","海"],["boil","steam","mix"]],
+["wakame","わかめ","🌊",80,"魚介",["和","海","健康"],["mix","boil","cut"]],
+["nori","のり","🍙",60,"魚介",["和","海"],["mix","cut","warm"]],
+["rice","米","🍚",120,"主食",["和","主食"],["boil","steam","warm","mix"]],
+["flour","小麦粉","🌾",80,"主食",["洋","主食"],["mix","grill","fry"]],
+["bread","パン","🍞",150,"主食",["洋","主食"],["grill","warm","cut","mix"]],
+["pasta","パスタ","🍝",130,"主食",["洋","主食"],["boil","mix","grill"]],
+["udon","うどん玉","🍜",90,"主食",["和","主食"],["boil","warm","grill"]],
+["soba","そば","🥢",110,"主食",["和","主食"],["boil","chill","warm"]],
+["ramenmen","ラーメン麺","🍥",100,"主食",["中","主食"],["boil","warm"]],
+["mochi","餅","🍡",100,"主食",["和","主食","甘"],["grill","boil","warm","steam"]],
+["harumaki","春巻きの皮","🌯",120,"主食",["中"],["fry","grill","mix"]],
+["gyozakawa","餃子の皮","🥟",110,"主食",["中"],["grill","boil","steam","fry"]],
+["pizzadough","ピザ生地","🍕",180,"主食",["洋","主食"],["grill","mix"]],
+["tortilla","トルティーヤ","🫓",140,"主食",["洋","主食"],["grill","warm","mix"]],
+["egg","卵","🥚",30,"乳製品・卵",["和","洋","旨"],["grill","boil","mix","steam","warm"]],
+["milk","牛乳","🥛",90,"乳製品・卵",["洋","甘","冷"],["mix","warm","chill","boil"]],
+["cheese","チーズ","🧀",250,"乳製品・卵",["洋","こってり","塩"],["grill","mix","warm","cut"]],
+["butter","バター","🧈",220,"乳製品・卵",["洋","こってり"],["grill","mix","warm","boil"]],
+["cream","生クリーム","🍦",200,"乳製品・卵",["洋","甘","デザート"],["mix","chill","warm"]],
+["yogurt","ヨーグルト","🥣",110,"乳製品・卵",["洋","酸","冷","健康"],["mix","chill","cut"]],
+["mayo","マヨネーズ","🥚",90,"乳製品・卵",["洋","こってり","酸"],["mix","grill","cut"]],
+["icecream","アイスクリーム","🍨",200,"乳製品・卵",["甘","デザート","冷"],["chill","mix"]],
+["parmesan","粉チーズ","🧀",180,"乳製品・卵",["洋","塩","旨"],["mix","grill","warm"]],
+["custard","カスタード","🍮",160,"乳製品・卵",["洋","甘","デザート"],["mix","chill","warm"]],
+["shoyu","醤油","🍶",70,"調味料",["和","塩","旨"],["mix","boil","grill"]],
+["miso","味噌","🍯",90,"調味料",["和","塩","旨"],["boil","mix","grill"]],
+["salt","塩","🧂",30,"調味料",["塩"],["mix","grill","cut"]],
+["sugar","砂糖","🍬",40,"調味料",["甘"],["mix","boil","warm"]],
+["mirin","みりん","🍶",80,"調味料",["和","甘"],["boil","grill","mix"]],
+["sake","料理酒","🍶",90,"調味料",["和"],["boil","steam","mix"]],
+["su","酢","🍋",60,"調味料",["酸","さっぱり"],["mix","chill","cut"]],
+["ketchup","ケチャップ","🍅",80,"調味料",["洋","酸","甘"],["mix","grill","boil"]],
+["sauce","ソース","🥫",90,"調味料",["洋","旨","こってり"],["mix","grill","fry"]],
+["curryko","カレー粉","🍛",120,"調味料",["辛","旨","洋"],["boil","mix","grill"]],
+["wasabi","わさび","🌿",100,"調味料",["和","辛"],["cut","mix"]],
+["karashi","からし","🌼",60,"調味料",["和","辛"],["mix","cut"]],
+["gomaabura","ごま油","🫗",110,"調味料",["中","和","旨"],["mix","grill","boil"]],
+["oliveoil","オリーブオイル","🫒",150,"調味料",["洋","さっぱり"],["mix","cut","grill","chill"]],
+["honey","はちみつ","🍯",160,"調味料",["甘","デザート"],["mix","grill","chill"]],
+["dashi","だし","🍵",80,"調味料",["和","旨"],["boil","warm","steam"]],
+["consomme","コンソメ","🍲",70,"調味料",["洋","旨","塩"],["boil","warm","mix"]],
+["toban","豆板醤","🌶️",100,"調味料",["中","辛"],["boil","grill","mix"]],
+["apple","りんご","🍎",120,"果物",["甘","酸","冷"],["cut","mix","chill","grill"]],
+["banana","バナナ","🍌",60,"果物",["甘","デザート"],["cut","mix","chill","grill"]],
+["ichigo","いちご","🍓",300,"果物",["甘","酸","デザート","冷"],["cut","mix","chill"]],
+["mikan","みかん","🍊",70,"果物",["甘","酸"],["cut","mix","chill"]],
+["lemon","レモン","🍋",80,"果物",["酸","さっぱり"],["cut","mix","chill"]],
+["grape","ぶどう","🍇",350,"果物",["甘","デザート"],["cut","chill","mix"]],
+["momo","もも","🍑",280,"果物",["甘","デザート"],["cut","chill","mix"]],
+["melon","メロン","🍈",600,"果物",["甘","デザート","冷"],["cut","chill","mix"]],
+["suika","すいか","🍉",250,"果物",["甘","冷","さっぱり"],["cut","chill","mix"]],
+["pine","パイナップル","🍍",200,"果物",["甘","酸"],["cut","grill","mix","chill"]],
+["mango","マンゴー","🥭",400,"果物",["甘","デザート"],["cut","chill","mix"]],
+["kiwi","キウイ","🥝",110,"果物",["甘","酸"],["cut","mix","chill"]],
+["choco","チョコレート","🍫",180,"甘味・製菓",["甘","デザート","洋"],["mix","warm","chill"]],
+["azuki","小豆","🫘",150,"甘味・製菓",["和","甘"],["boil","mix","warm"]],
+["matcha","抹茶","🍵",200,"甘味・製菓",["和","甘","デザート"],["mix","chill","warm"]],
+["cocoa","ココア","☕",140,"甘味・製菓",["洋","甘"],["mix","warm","chill"]],
+["gelatin","ゼラチン","🍮",90,"甘味・製菓",["デザート"],["chill","mix","warm"]],
+["anko","あんこ","🫘",160,"甘味・製菓",["和","甘","デザート"],["mix","warm","grill"]],
+["caramel","カラメル","🍮",120,"甘味・製菓",["洋","甘","デザート"],["mix","warm","chill"]],
+["nuts","ナッツ","🥜",220,"甘味・製菓",["洋","旨"],["mix","grill","cut"]],
+["cookiedough","クッキー生地","🍪",170,"甘味・製菓",["洋","甘","デザート"],["grill","mix"]],
+["sponge","スポンジケーキ","🍰",200,"甘味・製菓",["洋","甘","デザート"],["mix","cut","chill"]],
+["coffee","コーヒー豆","☕",200,"飲み物",["洋","苦","温"],["warm","mix","chill"]],
+["koucha","紅茶","🫖",150,"飲み物",["洋","温","さっぱり"],["warm","mix","chill"]],
+["greentea","緑茶","🍵",130,"飲み物",["和","温","さっぱり"],["warm","mix"]],
+["tapioca","タピオカ","🧋",160,"飲み物",["甘","デザート","冷"],["boil","mix","chill"]],
+["tansan","炭酸水","🥤",60,"飲み物",["冷","さっぱり"],["mix","chill"]],
+["orangejuice","オレンジジュース","🧃",110,"飲み物",["甘","酸","冷"],["mix","chill"]],
+["mint","ミント","🌱",50,"飲み物",["さっぱり","冷"],["mix","chill","cut"]],
+["lemonade","レモネードの素","🍹",140,"飲み物",["甘","酸","冷"],["mix","chill"]],
+];
+const ING_BY_ID = {}; ING.forEach(a=>{ ING_BY_ID[a[0]]={id:a[0],name:a[1],emoji:a[2],price:a[3],cat:a[4],tags:a[5],methods:a[6]}; });
+const ING_CATS = ["野菜","肉","魚介","主食","乳製品・卵","調味料","果物","甘味・製菓","飲み物"];
+
+/* 相性が悪いタグの組み合わせ */
+const CONFLICTS = [["甘","辛",22],["甘","海",15],["甘","塩",10],["苦","甘",6],["酸","こってり",6]];
+
+/* ================= ジャンル（44種） =================
+   [id, カテゴリ, 名前, アイコン, テント色, 説明, 来やすい客層, 得意タグ, 得意調理法, 看板食材] */
+const GENRES = [
+["teishoku","和食","定食屋","🍱","#e08a3c","ごはん・味噌汁・おかずの安心感。毎日通える店。",["salary","family","regular"],["和","主食","旨"],"boil",["rice","miso","salmon","egg"]],
+["washoku","和食","和食・割烹","🥢","#7a9e43","旬の食材を丁寧に仕上げる本格和食。",["regular","elder","couple"],["和","旨","海"],"steam",["tai","daikon","dashi","shiitake"]],
+["sushi","和食","寿司屋","🍣","#3f7fbf","新鮮な魚をシャリと一緒に。職人の技が光る。",["couple","regular","tourist"],["和","海","旨"],"cut",["rice","maguro","salmon","wasabi"]],
+["kaisendon","和食","海鮮丼専門店","🍚","#2ea3a8","海の幸を山盛りにした丼が看板。",["tourist","family","young"],["和","海","主食"],"cut",["rice","maguro","ebi","ikura_dummy"]],
+["tonkatsu","和食","とんかつ屋","🐷","#c96a2e","サクサク衣とジューシーな豚肉。",["salary","family","young"],["和","肉","こってり"],"fry",["pork","cabbage","rice","sauce"]],
+["udonsoba","和食","うどん・そば屋","🍜","#8a6f4d","だしの香りと麺のコシ。ほっとする味。",["elder","salary","regular"],["和","主食","旨"],"boil",["udon","dashi","negi","egg"]],
+["onigiri","和食","おにぎり屋","🍙","#5b8c5a","握りたてのおにぎりと具だくさん味噌汁。",["young","ol","family"],["和","主食","海"],"mix",["rice","nori","salmon","miso"]],
+["izakaya","和食","居酒屋","🏮","#b03a2e","お酒と一品料理で夜を楽しむ大人の店。",["salary","regular","couple"],["和","肉","海","塩"],"grill",["chicken","ebi","edamame_dummy","potato"]],
+["nabe","和食","鍋・もつ煮屋","🍲","#a0522d","ぐつぐつ煮込む鍋で体も心もぽかぽか。",["family","regular","salary"],["和","肉","旨","温"],"boil",["horumon","cabbage","miso","tofu_dummy"]],
+["wagashi","和食","和菓子屋","🍡","#c98ba6","季節を映す上品な甘さの和スイーツ。",["elder","ol","tourist"],["和","甘","デザート"],"steam",["anko","mochi","matcha","azuki"]],
+["bento","和食","弁当屋","🍱","#d9a441","お昼の味方。手作りおかずがぎっしり。",["salary","ol","family"],["和","主食","肉"],"grill",["rice","chicken","egg","broccoli"]],
+["yakiniku","専門・その他","焼肉屋","🥩","#8e2f26","自分で焼く楽しさと肉の旨み。",["family","young","couple"],["肉","旨","こってり"],"grill",["beef","gyutan","pork","negi"]],
+["steak","洋食・世界","ステーキハウス","🥩","#6e3b2a","厚切り肉を豪快に焼き上げる。",["couple","salary","tourist"],["洋","肉","こってり"],"grill",["beef","potato","butter","corn"]],
+["french","洋食・世界","フレンチ","🍷","#5d4a8a","ソースと盛り付けが美しい本格フランス料理。",["couple","ol","tourist"],["洋","旨","こってり"],"grill",["duck","cream","mushroom","wine_dummy"]],
+["italian","洋食・世界","イタリアン","🍝","#3e8e5a","パスタとピザ、トマトとチーズの王国。",["couple","ol","family"],["洋","主食","旨"],"boil",["pasta","tomato","cheese","bacon"]],
+["pasta","洋食・世界","パスタ専門店","🍝","#c2452d","茹でたてパスタと多彩なソース。",["ol","young","couple"],["洋","主食"],"boil",["pasta","ebi","mentaiko_dummy","cream"]],
+["pizza","洋食・世界","ピザ屋","🍕","#d3543a","窯焼きピザをみんなでシェア。",["family","young","couple"],["洋","主食","こってり"],"grill",["pizzadough","cheese","tomato","bacon"]],
+["yoshoku","洋食・世界","洋食屋","🍽️","#b5762f","ハンバーグにオムライス、懐かしの味。",["family","regular","elder"],["洋","肉","主食"],"grill",["mince","egg","rice","ketchup"]],
+["restaurant","洋食・世界","レストラン","🍴","#4a6fa5","何でも美味しい街のレストラン。",["family","couple","tourist"],["洋","和","旨"],"grill",["beef","salmon","potato","cream"]],
+["bbq","洋食・世界","バーベキュー店","🍖","#7d5a2e","豪快に焼いて豪快に食べる！",["young","family","tourist"],["肉","洋","こってり"],"grill",["beef","sausage","corn","piman"]],
+["sandwich","洋食・世界","サンドイッチ屋","🥪","#7fb069","具だくさんサンドと軽やかなランチ。",["ol","young","health"],["洋","主食","さっぱり"],"cut",["bread","ham","egg","lettuce"]],
+["chuka","中華・アジア","中華料理店","🥡","#c0392b","炒め物と点心、火力の料理。",["family","salary","young"],["中","肉","旨"],"grill",["pork","moyashi","negi","gomaabura"]],
+["ramen","麺類","ラーメン屋","🍜","#d4a017","渾身の一杯。スープと麺の探究者。",["young","salary","regular"],["中","主食","旨","温"],"boil",["ramenmen","pork","egg","negi"]],
+["gyoza","中華・アジア","餃子専門店","🥟","#cf6b32","パリッと焼けた餃子が主役。",["salary","family","young"],["中","肉"],"grill",["gyozakawa","mince","cabbage","ninniku"]],
+["curry","中華・アジア","カレー屋","🍛","#b8860b","スパイス香るカレーで元気をチャージ。",["young","salary","family"],["辛","旨","主食"],"boil",["rice","curryko","potato","onion"]],
+["ethnic","中華・アジア","アジアエスニック","🌶️","#2e8b74","辛くて香る南国の味。",["young","ol","tourist"],["辛","酸","中"],"grill",["chicken","togarashi","lemon","rice"]],
+["burger","軽食・ファスト","ハンバーガー店","🍔","#e67e22","肉汁あふれるバーガーとポテト。",["young","family","tourist"],["洋","肉","主食"],"grill",["bread","mince","cheese","potato"]],
+["takoyaki","軽食・ファスト","たこ焼き・屋台","🐙","#c94f30","外カリ中トロ。祭りの味。",["young","family","tourist"],["和","海","主食"],"grill",["flour","tako","negi","sauce"]],
+["okonomi","軽食・ファスト","お好み焼き屋","🥞","#a85b2a","鉄板の上でジュージュー焼く広島・関西の味。",["family","young","regular"],["和","主食","こってり"],"grill",["flour","cabbage","pork","mayo"]],
+["crepe","スイーツ・カフェ","クレープ屋","🥞","#e58bb1","甘い香りとカラフルなトッピング。",["young","ol","couple"],["甘","デザート","洋"],"grill",["flour","cream","ichigo","banana"]],
+["donut","スイーツ・カフェ","ドーナツ屋","🍩","#d98cb3","ふわふわドーナツがショーケースに並ぶ。",["young","ol","family"],["甘","デザート","洋"],"fry",["flour","choco","sugar","nuts"]],
+["bakery","スイーツ・カフェ","ベーカリー（パン屋）","🥐","#c98d4b","焼きたてパンの香りが漂う店。",["family","ol","elder"],["洋","主食","甘"],"grill",["flour","butter","egg","anko"]],
+["cafe","スイーツ・カフェ","カフェ","☕","#8a6d4f","コーヒーと軽食でのんびり時間。",["ol","couple","health"],["洋","甘","さっぱり"],"warm",["coffee","bread","egg","salad_dummy"]],
+["cake","スイーツ・カフェ","ケーキ屋さん","🍰","#e2708a","ショーケースに並ぶ宝石みたいなケーキ。",["ol","family","couple"],["甘","デザート","洋"],"mix",["sponge","cream","ichigo","choco"]],
+["sweets","スイーツ・カフェ","スイーツ専門店","🧁","#d16ba5","パフェもプリンも。甘いもの天国。",["young","ol","couple"],["甘","デザート"],"chill",["icecream","custard","ichigo","caramel"]],
+["cookie","スイーツ・カフェ","クッキー屋さん","🍪","#b07d4f","焼きたてクッキーとギフト箱。",["ol","family","tourist"],["甘","デザート","洋"],"grill",["cookiedough","choco","nuts","butter"]],
+["gelato","スイーツ・カフェ","ジェラート・かき氷屋","🍧","#5db9d1","ひんやりスイーツで夏も冬も人気。",["young","family","tourist"],["甘","冷","デザート"],"chill",["milk","ichigo","matcha","mango"]],
+["tapioca","スイーツ・カフェ","タピオカ・ドリンクスタンド","🧋","#9b7bc0","もちもちドリンクで休憩タイム。",["young","ol"],["甘","冷","デザート"],"mix",["tapioca","milk","koucha","ichigo"]],
+["fruitparlor","スイーツ・カフェ","フルーツパーラー","🍓","#e2607a","旬のフルーツを贅沢に使ったスイーツ。",["ol","couple","tourist"],["甘","デザート","さっぱり"],"cut",["melon","ichigo","cream","momo"]],
+["deli","専門・その他","デリ・惣菜店","🥗","#6a9a4f","色とりどりの惣菜が並ぶショーケース。",["ol","family","health"],["洋","和","さっぱり"],"mix",["potato","mayo","broccoli","ham"]],
+["showcase","専門・その他","ショーウィンドウ惣菜店","🪟","#8f7fb8","見て選ぶ楽しさ。宝石箱みたいな惣菜店。",["ol","family","tourist"],["洋","和","旨"],"cut",["salmon","potato","egg","tomato"]],
+["senmon","専門・その他","なんでも専門店","⭐","#607d8b","店主のこだわりが爆発する個性派の店。",["regular","tourist","young"],["旨"],"grill",["beef","potato","cheese","egg"]],
+["saladbar","専門・その他","サラダバー・健康食店","🥗","#4caf7d","野菜たっぷり、体にやさしい一皿。",["health","ol","elder"],["さっぱり","健康","冷"],"cut",["lettuce","avocado","tomato","yogurt"]],
+];
+const GENRE_BY_ID = {}; GENRES.forEach(a=>{ GENRE_BY_ID[a[0]]={id:a[0],cat:a[1],name:a[2],icon:a[3],color:a[4],desc:a[5],clients:a[6],tags:a[7],method:a[8],sigs:a[9].filter(id=>ING_BY_ID[id])}; });
+const GENRE_CATS = ["和食","洋食・世界","中華・アジア","麺類","軽食・ファスト","スイーツ・カフェ","専門・その他"];
+
+/* ================= 客層 ================= */
+const CTYPES = {
+  salary:{name:"サラリーマン",icon:"👔",tags:["塩","旨","主食","温"],budget:1300},
+  ol:{name:"女性客",icon:"👩",tags:["さっぱり","甘","デザート","酸"],budget:1400},
+  family:{name:"家族連れ",icon:"👨‍👩‍👧",tags:["主食","肉","甘"],budget:1600},
+  young:{name:"学生・若者",icon:"🧑",tags:["こってり","肉","辛","主食"],budget:1100},
+  regular:{name:"常連さん",icon:"🧓",tags:["旨","和","温"],budget:1500},
+  tourist:{name:"観光客",icon:"📸",tags:["海","旨","デザート"],budget:2000},
+  couple:{name:"カップル",icon:"💑",tags:["デザート","甘","洋"],budget:1800},
+  elder:{name:"年配の方",icon:"👵",tags:["和","さっぱり","温","健康"],budget:1300},
+  health:{name:"健康志向の客",icon:"🧘",tags:["健康","さっぱり","冷"],budget:1500},
+  guts:{name:"食べ盛りの客",icon:"🏋️",tags:["肉","こってり","主食"],budget:1700},
+};
+const WEEKDAYS = ["月","火","水","木","金","土","日"];
+const WEATHERS = [
+  {name:"晴れ",icon:"☀️",foot:1.15,tags:["冷","さっぱり"]},
+  {name:"晴れ",icon:"🌤️",foot:1.1,tags:["さっぱり"]},
+  {name:"曇り",icon:"☁️",foot:1.0,tags:[]},
+  {name:"曇り",icon:"🌥️",foot:1.0,tags:["温"]},
+  {name:"雨",icon:"🌧️",foot:0.8,tags:["温","旨"]},
+  {name:"雨",icon:"☔",foot:0.82,tags:["温"]},
+  {name:"猛暑",icon:"🥵",foot:0.95,tags:["冷","さっぱり","甘"]},
+  {name:"寒い",icon:"🥶",foot:0.95,tags:["温","旨","こってり"]},
+  {name:"雪",icon:"❄️",foot:0.85,tags:["温","甘"]},
+];
+
+/* ================= クチコミ ================= */
+const REVIEWS_GOOD = [
+  "「{d}」が絶品だった！また来たい","「{d}」のコスパがすごい。リピ確定",
+  "店員さんの雰囲気も良くて「{d}」も美味しかった","友達に教えたい店。「{d}」おすすめ",
+  "「{d}」を食べに通ってます。間違いない味","見た目も味も大満足。「{d}」最高",
+];
+const REVIEWS_MID = [
+  "「{d}」は普通に美味しかった","悪くないけど、もう一押しほしいかな",
+  "「{d}」は値段相応って感じ","混んでたけど「{d}」はまあまあ",
+];
+const REVIEWS_BAD = [
+  "「{d}」はちょっと期待外れだった…","正直「{d}」はイマイチ。改善に期待",
+  "「{d}」、味がぼんやりしてた","値段のわりに「{d}」が残念だった",
+];
+const REVIEWS_FAIL = [
+  "「{d}」…何か変な味がした","「{d}」は冒険しすぎでは…？",
+  "「{d}」を食べてお腹がびっくりした","衝撃的な味だった「{d}」…",
+];
+const REVIEWS_NONE = [
+  "食べたいものがなくて帰っちゃった","メニューが少なくて残念","気になる店だけど今日は見送り",
+];
+</script>
+<script>
+"use strict";
+/* ================= セーブ（スロット＋バックアップ保護） ================= */
+const SLOT_N = 3;
+const skey = i => "cookst_slot" + i;
+const bkey = i => "cookst_slot" + i + "_bak";
+let curSlot = -1;
+let S = null;           // 現在のセーブデータ
+let view = "buy";       // 現在の画面
+let friendShop = null;  // 通信で受け取った友達の店
+
+function saveGame(){
+  if(curSlot < 0 || !S) return;
+  try{
+    const prev = localStorage.getItem(skey(curSlot));
+    if(prev) localStorage.setItem(bkey(curSlot), prev);   // 旧データをバックアップへ退避
+    localStorage.setItem(skey(curSlot), JSON.stringify(S));
+  }catch(e){ toast("⚠️ 保存に失敗しました（容量不足かも）"); }
+}
+function loadSlot(i){
+  const raw = localStorage.getItem(skey(i));
+  if(!raw) return null;
+  try{ return {data: JSON.parse(raw), recovered:false}; }
+  catch(e){
+    const bak = localStorage.getItem(bkey(i));
+    if(bak){
+      try{ const d = JSON.parse(bak); localStorage.setItem(skey(i), bak); return {data:d, recovered:true}; }
+      catch(e2){ return {data:null, recovered:false, broken:true}; }
+    }
+    return {data:null, recovered:false, broken:true};
+  }
+}
+function deleteSlot(i){
+  localStorage.removeItem(skey(i));
+  localStorage.removeItem(bkey(i));
+}
+
+/* ================= 新規セーブ ================= */
+function newSave(shopName, genreId){
+  const g = GENRE_BY_ID[genreId];
+  const st = {
+    v: VERSION, shopName, genreId, day: 1, money: 300000,
+    stars: 3.0, reviewCount: 0, cumSales: 0, level: 1,
+    stock: {}, avgCost: {}, recipes: [], menu: [], seq: 1,
+    seats: 8, interior: 0, menuBonus: 0,
+    equip: {fryer:false, steamer:false, fridge:false, oven:false},
+    expandLv: 0, hours: "normal", reviews: [],
+    hist: {}, lastDay: null, bizDone: false, daySpend: 0,
+  };
+  // 看板食材の初期在庫
+  g.sigs.forEach(id=>{ st.stock[id] = 6; st.avgCost[id] = ING_BY_ID[id].price; });
+  // 初期レシピ2品（ジャンルの傾向から自動生成）
+  const mk = (a,b,method)=>{
+    const r = cookCalc([a,b], method, st);
+    st.recipes.push({ id:"r"+(st.seq++), name: suggestNames([a,b], method)[0] || (ING_BY_ID[a].name+"料理"),
+      ings:[a,b], method, taste:r.taste, fail:r.fail, tags:r.tags,
+      cost: Math.round(ING_BY_ID[a].price + ING_BY_ID[b].price),
+      price: Math.round((ING_BY_ID[a].price + ING_BY_ID[b].price) * 2.4 / 10) * 10, sold: 0 });
+  };
+  if(g.sigs.length >= 4){ mk(g.sigs[0], g.sigs[1], g.method); mk(g.sigs[2], g.sigs[3], g.method === "boil" ? "grill" : "boil"); }
+  else if(g.sigs.length >= 2){ mk(g.sigs[0], g.sigs[1], g.method); }
+  st.menu = st.recipes.map(r=>r.id);
+  rollMarket(st);
+  return st;
+}
+
+/* ================= 相場（日替わり価格） ================= */
+function dayWeather(day){ const r = rng(day * 7919 + 13); return WEATHERS[Math.floor(r() * WEATHERS.length)]; }
+function weekdayOf(day){ return (day - 1) % 7; }
+function rollMarket(st){
+  const w = dayWeather(st.day);
+  const wd = weekdayOf(st.day);
+  const r = rng(st.day * 104729 + 7);
+  st.market = {}; st.specials = [];
+  ING.forEach(a=>{
+    const ing = ING_BY_ID[a[0]];
+    let f = 0.78 + r() * 0.5;                       // 日替わりの波
+    if(w.name === "雨" && ing.tags.includes("温")) f *= 1.06;
+    if(w.name === "猛暑" && ing.tags.includes("冷")) f *= 1.12;
+    if(w.name === "寒い" && ing.tags.includes("温")) f *= 1.1;
+    if((wd === 5 || wd === 6) && (ing.cat === "肉" || ing.cat === "魚介")) f *= 1.08; // 週末は高め
+    if(wd === 0 && ing.cat === "野菜") f *= 0.94;   // 月曜は野菜が安い
+    const base = Math.max(10, Math.round(ing.price * f / 5) * 5);
+    st.market[ing.id] = {
+      market: base,
+      super: Math.max(10, Math.round(base * (1.06 + r() * 0.1) / 5) * 5),
+      whole: Math.max(10, Math.round(base * (0.82 + r() * 0.1) / 5) * 5),
+      prev: (st.hist[ing.id] != null ? st.hist[ing.id] : base),
+    };
+    st.hist[ing.id] = base;
+  });
+  // 本日の特売（スーパーで3品が大幅割引）
+  const pool = ING.map(a=>a[0]);
+  for(let k = 0; k < 3; k++){
+    const id = pool[Math.floor(r() * pool.length)];
+    if(!st.specials.includes(id)) st.specials.push(id);
+  }
+  st.specials.forEach(id=>{ st.market[id].super = Math.max(10, Math.round(st.market[id].super * 0.55 / 5) * 5); });
+  // 卸の品揃え（日替わりで約45種）
+  st.wholeList = pool.filter(()=> r() < 0.38);
+  if(st.wholeList.length < 12) st.wholeList = pool.slice(0, 24);
+  st.weather = w.name;
+}
+function priceOf(id, sup){ return S.market[id][sup]; }
+function bulkRate(sup, qty){
+  if(sup === "whole"){ return qty >= 20 ? 0.78 : qty >= 10 ? 0.85 : qty >= 5 ? 0.92 : 1; }
+  return qty >= 10 ? 0.9 : qty >= 5 ? 0.95 : 1;
+}
+
+/* ================= 料理の計算 ================= */
+function dishTags(ings, method){
+  const t = new Set();
+  ings.forEach(id=> ING_BY_ID[id].tags.forEach(x=>t.add(x)));
+  if(METHODS[method].warm) t.add("温"); else t.add("冷");
+  return Array.from(t);
+}
+function cookCalc(ings, method, st){
+  let score = 46;
+  const tags = dishTags(ings, method);
+  // 食材同士のタグ共有で加点
+  for(let i = 0; i < ings.length; i++) for(let j = i + 1; j < ings.length; j++){
+    const a = ING_BY_ID[ings[i]].tags, b = ING_BY_ID[ings[j]].tags;
+    score += a.filter(t=>b.includes(t)).length * 6;
+  }
+  // 調理法の得意・不得意
+  ings.forEach(id=>{
+    const ing = ING_BY_ID[id];
+    if(ing.methods.includes(method)) score += 9;
+    else if(method === "chill" && ing.tags.includes("肉")) score -= 6;
+  });
+  // 相性の悪い組み合わせ
+  CONFLICTS.forEach(([t1, t2, pen])=>{ if(tags.includes(t1) && tags.includes(t2)) score -= pen; });
+  // ジャンルとの相性（少しだけ）
+  const g = GENRE_BY_ID[st.genreId];
+  score += tags.filter(t=>g.tags.includes(t)).length * 3;
+  if(st.equip.oven && method === "grill") score += 5;
+  // 組み合わせ固定の小さなブレ（同じ組み合わせは同じ結果）
+  const seedStr = ings.slice().sort().join(",") + "|" + method;
+  let h = 0; for(const c of seedStr) h = (h * 31 + c.charCodeAt(0)) % 9973;
+  score += (h % 11) - 5;
+  const taste = Math.max(3, Math.min(100, Math.round(score)));
+  return { taste, fail: taste < 38, tags };
+}
+function suggestNames(ings, method){
+  const A = ING_BY_ID[ings[0]], B = ings[1] ? ING_BY_ID[ings[1]] : null;
+  const sufs = METHOD_SUFFIX[method];
+  const out = [];
+  out.push(A.name + "の" + (METHODS[method].name === "切る" ? "特製" : "") + sufs[0].replace(/^の/, ""));
+  if(B) out.push(A.name + "と" + B.name + sufs[1]);
+  out.push("特製" + A.name + sufs[2].replace(/^の/, ""));
+  if(B) out.push(B.name + "香る" + A.name + sufs[3].replace(/^の/, ""));
+  out.push("店主おすすめ" + A.name + sufs[0].replace(/^の/, ""));
+  return Array.from(new Set(out)).slice(0, 5);
+}
+function servingsOf(recipe){
+  let m = Infinity;
+  recipe.ings.forEach(id=>{ m = Math.min(m, S.stock[id] || 0); });
+  return m === Infinity ? 0 : m;
+}
+function recipeCostNow(recipe){ return recipe.ings.reduce((s, id)=> s + (S.avgCost[id] || ING_BY_ID[id].price), 0); }
+function menuSlots(){ return 6 + S.menuBonus + (S.level - 1); }
+function levelFromSales(v){ return v >= 3000000 ? 6 : v >= 1500000 ? 5 : v >= 700000 ? 4 : v >= 300000 ? 3 : v >= 100000 ? 2 : 1; }
+function starsStr(v){ const f = Math.round(v); return "★".repeat(Math.max(1, f)) + "☆".repeat(5 - Math.max(1, f)); }
+</script>
+<script>
+"use strict";
+/* ================= 画面遷移 ================= */
+function show(id){
+  ["scr-slots","scr-create","scr-game"].forEach(x=> $("#"+x).classList.toggle("hidden", x !== id));
+  $("#nav").classList.toggle("hidden", id !== "scr-game");
+}
+function renderSlots(){
+  const box = $("#slotlist"); box.innerHTML = "";
+  for(let i = 0; i < SLOT_N; i++){
+    const res = loadSlot(i);
+    const d = document.createElement("div");
+    if(res && res.data){
+      const s = res.data, g = GENRE_BY_ID[s.genreId] || {};
+      d.className = "slot filled";
+      d.innerHTML = `<div class="row"><div>
+          <div style="font-size:1.15rem;font-weight:800">${g.icon||"🍽️"} ${esc(s.shopName)}</div>
+          <div class="small">${esc(g.name||"")} ／ ${s.day}日目 ／ 店レベル${s.level}</div>
+          <div class="small">💰 ${yen(s.money)}　<span class="stars">${starsStr(s.stars)}</span> ${Number(s.stars).toFixed(1)}</div>
+          ${res.recovered ? '<div class="small" style="color:var(--bad);font-weight:700">⚠️ データをバックアップから復旧しました</div>' : ""}
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <button class="btn" data-act="play" data-i="${i}">▶ つづきから</button>
+          <button class="btn sub" data-act="del" data-i="${i}">🗑️ 削除</button>
+        </div></div>`;
+    } else if(res && res.broken){
+      d.className = "slot";
+      d.innerHTML = `<div class="row"><div><b>スロット${i+1}</b><div class="small" style="color:var(--bad)">⚠️ データが読み込めませんでした（安全のため消去していません）</div></div>
+        <button class="btn sub" data-act="del" data-i="${i}">🗑️ 削除して作り直す</button></div>`;
+    } else {
+      d.className = "slot";
+      d.innerHTML = `<div class="row"><div><b>スロット${i+1}</b><div class="small">空きスロット</div></div>
+        <button class="btn" data-act="new" data-i="${i}">＋ 新しいお店</button></div>`;
+    }
+    box.appendChild(d);
+  }
+  box.querySelectorAll("button").forEach(b=>{
+    b.addEventListener("click", ()=>{
+      const i = +b.dataset.i, act = b.dataset.act;
+      if(act === "new"){ curSlot = i; openCreate(); }
+      if(act === "play"){
+        const res = loadSlot(i);
+        if(res && res.data){ curSlot = i; S = res.data; if(res.recovered) toast("バックアップから復旧しました"); enterGame(); }
+        else toast("データが読み込めませんでした");
+      }
+      if(act === "del"){
+        modal(`<h3>🗑️ 本当に削除しますか？</h3>
+          <p class="small">スロット${i+1}のお店のデータ（バックアップ含む）が完全に消えます。この操作は元に戻せません。</p>
+          <button class="btn bad big" id="m-del">削除する</button>
+          <button class="btn sub big" style="margin-top:8px" onclick="closeModal()">やめる</button>`);
+        $("#m-del").addEventListener("click", ()=>{ deleteSlot(i); closeModal(); renderSlots(); toast("削除しました"); });
+      }
+    });
+  });
+}
+
+/* ================= 新規作成（ジャンル選択） ================= */
+let selGenre = null, gCat = "すべて", createSlot = 0;
+function openCreate(){
+  selGenre = null; gCat = "すべて"; $("#gsearch").value = ""; $("#newname").value = "";
+  renderGTabs(); renderGenres(); renderGDetail();
+  show("scr-create");
+}
+function renderGTabs(){
+  const cats = ["すべて"].concat(GENRE_CATS);
+  $("#gtabs").innerHTML = cats.map(c=>`<button class="gtab ${c===gCat?'on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join("");
+  $$("#gtabs .gtab").forEach(b=> b.addEventListener("click", ()=>{ gCat = b.dataset.c; renderGTabs(); renderGenres(); }));
+}
+function renderGenres(){
+  const q = $("#gsearch").value.trim();
+  const list = GENRES.map(a=> GENRE_BY_ID[a[0]]).filter(g =>
+    (gCat === "すべて" || g.cat === gCat) &&
+    (!q || g.name.includes(q) || g.cat.includes(q) || g.desc.includes(q)));
+  $("#ggrid").innerHTML = list.length ? list.map(g=>`
+    <button class="gcard ${g.id===selGenre?'on':''}" data-g="${g.id}">
+      <span class="gi">${g.icon}</span>
+      <span class="gn">${esc(g.name)}</span>
+      <span class="gd" style="display:block">${esc(g.desc)}</span>
+      <span class="gd" style="display:block">客層：${g.clients.map(c=>CTYPES[c].name).join("・")}</span>
+    </button>`).join("")
+    : '<p class="small">見つかりませんでした。別の言葉で探してみてね。</p>';
+  $$("#ggrid .gcard").forEach(b=> b.addEventListener("click", ()=>{ selGenre = b.dataset.g; renderGenres(); renderGDetail(); }));
+}
+function renderGDetail(){
+  const el = $("#gdetail");
+  if(!selGenre){ el.innerHTML = '<p class="small">ジャンルを選ぶと詳細が出ます。どのジャンルでも全ての料理が出せます。</p>'; return; }
+  const g = GENRE_BY_ID[selGenre];
+  el.innerHTML = `<div style="border:2px solid ${g.color};border-radius:14px;padding:10px">
+    <div style="font-weight:800;font-size:1.05rem">${g.icon} ${esc(g.name)}</div>
+    <div class="small">${esc(g.desc)}</div>
+    <div class="small">🎨 店の色：<span style="display:inline-block;width:14px;height:14px;border-radius:4px;background:${g.color};vertical-align:-2px"></span> ／ 看板食材：${g.sigs.map(id=>ING_BY_ID[id].emoji + ING_BY_ID[id].name).join(" ")}</div>
+    <div class="small">得意な味の傾向：${g.tags.join("・")}（合う料理はお客さんの満足度が少し上がります）</div>
+  </div>`;
+}
+$("#gsearch").addEventListener("input", renderGenres);
+$("#btn-back-slots").addEventListener("click", ()=>{ renderSlots(); show("scr-slots"); });
+$("#btn-create").addEventListener("click", ()=>{
+  if(!selGenre){ toast("ジャンルを選んでね"); return; }
+  const name = $("#newname").value.trim() || (GENRE_BY_ID[selGenre].name + "の店");
+  S = newSave(name, selGenre);
+  saveGame();
+  enterGame();
+  toast("🎉 開店おめでとうございます！");
+});
+
+/* ================= ゲーム画面の基本描画 ================= */
+function enterGame(){
+  view = "buy";
+  show("scr-game");
+  renderAll();
+}
+function renderAll(){ renderHUD(); renderStreet(); renderPanel(); markNav(); }
+function renderHUD(){
+  const g = GENRE_BY_ID[S.genreId];
+  const w = WEATHERS.find(x=>x.name === S.weather) || WEATHERS[2];
+  $("#shopname").textContent = S.shopName;
+  $("#hud-genre").textContent = g.icon + " " + g.name;
+  $("#hud-level").textContent = S.level;
+  $("#hud-day").textContent = S.day + "日目（" + WEEKDAYS[weekdayOf(S.day)] + "）";
+  $("#hud-weather").textContent = w.icon + " " + w.name;
+  $("#hud-money").textContent = yen(S.money);
+  $("#hud-stars").textContent = S.stars.toFixed(1);
+  $("#hud-seats").textContent = S.seats;
+  const steps = [["buy","①仕入れ"],["cook","②開発"],["menu","③メニュー"],["biz","④営業"],["grow","⑤決算・拡張"]];
+  const order = {buy:0, cook:1, menu:2, biz:3, grow:4, net:4};
+  $("#steps").innerHTML = steps.map(([v, label], i)=>{
+    let cls = "";
+    if(v === view) cls = "now"; else if(i < order[view]) cls = "done";
+    return `<div class="step ${cls}">${label}</div>`;
+  }).join("");
+}
+function shopHTML(snap, isFriend){
+  const g = GENRE_BY_ID[snap.genreId] || GENRE_BY_ID["restaurant"];
+  return `<div class="shopview ${isFriend?'friend':''}">
+    <div class="awning" style="background:repeating-linear-gradient(90deg, ${g.color} 0 22px, #fff8 22px 44px)"></div>
+    <div class="shopbody">
+      <div class="sign">${g.icon} ${esc(snap.shopName)}</div>
+      <div class="small">${esc(g.name)} ／ 店レベル${snap.level||1} ／ <span class="stars">${starsStr(snap.stars||3)}</span> ${Number(snap.stars||3).toFixed(1)}</div>
+      <div class="small">看板メニュー：${esc(snap.signature || "（まだなし）")}</div>
+      ${isFriend ? '<button class="btn sub" id="btn-visit" style="margin-top:6px">🔍 視察する</button>' : ""}
+    </div></div>`;
+}
+function renderStreet(){
+  const mySnap = { shopName:S.shopName, genreId:S.genreId, level:S.level, stars:S.stars, signature: signatureDish() };
+  let html = shopHTML(mySnap, false);
+  html += `<div class="road">ク ッ キ ン グ 街 道</div>`;
+  if(friendShop) html += shopHTML(friendShop, true);
+  else html += `<div class="shopview"><div class="shopbody" style="border-radius:12px;border-top:2px solid var(--line)">
+      <div class="sign">🏳️ 向かいの空き地</div>
+      <div class="small">通信で友達とつながると、向かいに友達の店が建ちます（競争はありません）</div>
+    </div></div>`;
+  $("#street").innerHTML = html;
+  const vb = $("#btn-visit");
+  if(vb) vb.addEventListener("click", visitFriend);
+}
+function signatureDish(){
+  let best = null;
+  S.recipes.forEach(r=>{ if(!best || r.sold > best.sold) best = r; });
+  return best && best.sold > 0 ? best.name : (S.recipes[0] ? S.recipes[0].name : null);
+}
+function visitFriend(){
+  if(!friendShop) return;
+  const g = GENRE_BY_ID[friendShop.genreId] || {};
+  modal(`<h3>🔍 友達の店を視察</h3>
+    <div class="kv"><span>店名</span><b>${esc(friendShop.shopName)}</b></div>
+    <div class="kv"><span>ジャンル</span><b>${g.icon||""} ${esc(g.name||"")}</b></div>
+    <div class="kv"><span>店レベル</span><b>${friendShop.level||1}</b></div>
+    <div class="kv"><span>評判</span><b><span class="stars">${starsStr(friendShop.stars||3)}</span> ${Number(friendShop.stars||3).toFixed(1)}</b></div>
+    <div class="kv"><span>営業日数</span><b>${friendShop.day||1}日目</b></div>
+    <div class="kv"><span>看板メニュー</span><b>${esc(friendShop.signature || "（なし）")}</b></div>
+    <p class="small">メニュー：${(friendShop.menuNames||[]).map(esc).join("、") || "（情報なし）"}</p>
+    <p class="small">競争ではなく、同じ街で一緒に経営を楽しむための視察です😊</p>
+    <button class="btn big" onclick="closeModal()">とじる</button>`);
+}
+function markNav(){ $$("#nav button").forEach(b=> b.classList.toggle("on", b.dataset.view === view)); }
+$$("#nav button").forEach(b=> b.addEventListener("click", ()=>{ view = b.dataset.view; renderAll(); }));
+
+/* ================= パネル振り分け ================= */
+function renderPanel(){
+  renderHUD(); renderStreet();
+  const p = $("#panel");
+  if(view === "buy") renderBuy(p);
+  else if(view === "cook") renderCook(p);
+  else if(view === "menu") renderMenu(p);
+  else if(view === "biz") renderBiz(p);
+  else if(view === "grow") renderGrow(p);
+  else if(view === "net") renderNet(p);
+}
+
+/* ================= ① 仕入れ ================= */
+let supTab = "market", buyCat = "すべて";
+function renderBuy(p){
+  const w = WEATHERS.find(x=>x.name === S.weather) || WEATHERS[2];
+  const supName = {market:"🏪 市場", super:"🛒 スーパー", whole:"📦 卸売市場"};
+  let html = `<div class="card">
+    <h3>🧺 仕入れ ― ${S.day}日目の相場</h3>
+    <p class="small">天気 ${w.icon}${w.name} ／ ${WEEKDAYS[weekdayOf(S.day)]}曜日。価格は毎日変動します（↗↘は昨日比）。安い日にまとめ買いがお得！<br>
+    まとめ買い割引：5個以上で市場・スーパー5%引／卸2割引まで。卸は5個から・品揃え日替わり。</p>
+    <div class="supbtns">${["market","super","whole"].map(s=>`<button class="supbtn ${supTab===s?'on':''}" data-sup="${s}">${supName[s]}${s==="super"&&S.specials.length?" 🎈特売中":""}</button>`).join("")}</div>
+    <div class="gtabs">${["すべて"].concat(ING_CATS).map(c=>`<button class="gtab ${buyCat===c?'on':''}" data-bc="${c}">${c}</button>`).join("")}</div>
+    <div id="buylist"></div>
+    <div class="kv"><span>今日の仕入れ合計</span><b>${yen(S.daySpend)}</b></div>
+    <div class="kv"><span>所持金</span><b>${yen(S.money)}</b></div>
+  </div>`;
+  p.innerHTML = html;
+  p.querySelectorAll("[data-sup]").forEach(b=> b.addEventListener("click", ()=>{ supTab = b.dataset.sup; renderBuy(p); }));
+  p.querySelectorAll("[data-bc]").forEach(b=> b.addEventListener("click", ()=>{ buyCat = b.dataset.bc; renderBuy(p); }));
+  renderBuyList(p);
+}
+function renderBuyList(p){
+  const box = p.querySelector("#buylist"); if(!box) return;
+  const ids = ING.map(a=>a[0]).filter(id=>{
+    const ing = ING_BY_ID[id];
+    if(buyCat !== "すべて" && ing.cat !== buyCat) return false;
+    if(supTab === "whole" && !S.wholeList.includes(id)) return false;
+    return true;
+  });
+  box.innerHTML = ids.map(id=>{
+    const ing = ING_BY_ID[id], m = S.market[id];
+    const price = m[supTab];
+    const diff = m.market - m.prev;
+    const diffHtml = supTab === "market"
+      ? (diff > 0 ? `<span class="up">↗ +${diff}</span>` : diff < 0 ? `<span class="down">↘ ${diff}</span>` : `<span class="small">→ ±0</span>`) : "";
+    const isSale = supTab === "super" && S.specials.includes(id);
+    return `<div class="ingrow">
+      <span class="em">${ing.emoji}</span>
+      <span><span class="nm">${ing.name}</span> ${isSale?'<span class="salebadge">特売!</span>':""}<br>
+      <span class="small">${ing.cat} ／ 在庫 ${S.stock[id]||0}個</span></span>
+      <span class="pr"><b>${yen(price)}</b> ${diffHtml}<br>
+      <button class="qtybtn" data-buy="-1" data-id="${id}">−</button>
+      <button class="qtybtn" data-buy="1" data-id="${id}">＋</button>
+      <button class="qtybtn" data-buy="10" data-id="${id}" style="width:auto;border-radius:999px;padding:0 10px;font-size:.85rem">+10</button></span>
+    </div>`;
+  }).join("") || '<p class="small">このカテゴリの品揃えはありません。</p>';
+  box.querySelectorAll("[data-buy]").forEach(b=> b.addEventListener("click", ()=>{
+    buyIng(b.dataset.id, +b.dataset.buy);
+    renderBuyList(p); renderHUD();
+    const t = p.querySelectorAll(".kv b"); if(t.length) { t[0].textContent = yen(S.daySpend); t[1].textContent = yen(S.money); }
+  }));
+}
+function buyIng(id, qty){
+  const price = priceOf(id, supTab);
+  if(qty > 0){
+    if(supTab === "whole" && qty < 5){ toast("卸は5個から買えます"); return; }
+    const rate = bulkRate(supTab, qty);
+    const total = Math.round(price * qty * rate);
+    if(S.money < total){ toast("お金が足りません"); return; }
+    S.money -= total; S.daySpend += total;
+    S.stock[id] = (S.stock[id] || 0) + qty;
+    const prevQty = S.stock[id] - qty, prevAvg = S.avgCost[id] || price;
+    S.avgCost[id] = Math.round((prevAvg * prevQty + price * rate * qty) / S.stock[id]);
+    if(rate < 1) toast(`まとめ買い割引 ${Math.round((1-rate)*100)}%引！`);
+  } else {
+    const have = S.stock[id] || 0;
+    if(have <= 0){ toast("在庫がありません"); return; }
+    const n = Math.min(have, -qty);
+    S.stock[id] -= n;
+    S.money += Math.round(price * n * 0.5);  // 返品は半額
+    S.daySpend = Math.max(0, S.daySpend - Math.round(price * n * 0.5));
+  }
+  saveGame();
+}
+
+/* ================= ② 料理開発 ================= */
+let cookSel = [], cookMethod = "grill", cookCat = "すべて";
+function renderCook(p){
+  let html = `<div class="card">
+    <h3>🍳 料理開発</h3>
+    <p class="small">食材を<b>2〜4つ</b>選んで調理法を決めると、新しい料理が完成します。相性が悪いと<b>失敗作</b>になることも…！（失敗作も安く売るか選べます）</p>
+    <div class="gtabs">${["すべて"].concat(ING_CATS).map(c=>`<button class="gtab ${cookCat===c?'on':''}" data-cc="${c}">${c}</button>`).join("")}</div>
+    <div class="pickgrid" style="margin-top:6px">${ING.map(a=>ING_BY_ID[a[0]]).filter(ing=> cookCat==="すべて" || ing.cat===cookCat).map(ing=>`
+      <button class="pick ${cookSel.includes(ing.id)?'on':''}" data-pick="${ing.id}">
+        <span class="em">${ing.emoji}</span>${ing.name}<span class="stk">在庫 ${S.stock[ing.id]||0}</span>
+      </button>`).join("")}</div>
+    <h3 style="margin-top:14px">🔪 調理法</h3>
+    <div class="mgrid">${Object.keys(METHODS).map(m=>{
+      const M = METHODS[m];
+      const locked = M.equip && !S.equip[M.equip];
+      return `<button class="mbtn ${cookMethod===m?'on':''} ${locked?'lock':''}" data-m="${m}">${M.icon} ${M.name}${locked?'<br><span style="font-size:.62rem">'+M.equipName+'が必要</span>':''}</button>`;
+    }).join("")}</div>
+    <div id="cookpreview" style="margin-top:12px"></div>
+    <h3 style="margin-top:14px">📖 開発済みレシピ（${S.recipes.length}品）</h3>
+    <div id="recipelist">${S.recipes.map(r=> recipeHTML(r, false)).join("") || '<p class="small">まだレシピがありません。</p>'}</div>
+  </div>`;
+  p.innerHTML = html;
+  p.querySelectorAll("[data-cc]").forEach(b=> b.addEventListener("click", ()=>{ cookCat = b.dataset.cc; renderCook(p); }));
+  p.querySelectorAll("[data-pick]").forEach(b=> b.addEventListener("click", ()=>{
+    const id = b.dataset.pick;
+    if(cookSel.includes(id)) cookSel = cookSel.filter(x=>x!==id);
+    else { if(cookSel.length >= 4){ toast("食材は4つまでです"); return; } cookSel.push(id); }
+    renderCook(p);
+  }));
+  p.querySelectorAll("[data-m]").forEach(b=> b.addEventListener("click", ()=>{
+    const m = b.dataset.m, M = METHODS[m];
+    if(M.equip && !S.equip[M.equip]){ toast(M.equipName + "を「拡張」で買うと使えます"); view = "grow"; renderAll(); return; }
+    cookMethod = m; renderCook(p);
+  }));
+  renderCookPreview(p);
+  bindRecipeButtons(p);
+}
+function renderCookPreview(p){
+  const box = p.querySelector("#cookpreview"); if(!box) return;
+  if(cookSel.length < 2){ box.innerHTML = '<p class="small">食材を2つ以上選ぶと、完成予想が出ます。</p>'; return; }
+  const r = cookCalc(cookSel, cookMethod, S);
+  const cost = cookSel.reduce((s,id)=> s + (S.avgCost[id] || ING_BY_ID[id].price), 0);
+  const lack = cookSel.filter(id=> (S.stock[id]||0) <= 0);
+  box.innerHTML = `<div style="border:2px solid ${r.fail?'var(--bad)':'var(--accent2)'};border-radius:14px;padding:10px">
+    <div><b>完成予想：</b>${r.fail ? '😱 失敗作になりそう…' : r.taste >= 80 ? '🤩 大成功の予感！' : r.taste >= 60 ? '😋 美味しくできそう' : '🙂 ふつうの出来かも'}</div>
+    <div class="tastebar"><i style="width:${r.taste}%"></i></div>
+    <div class="small">美味しさ予想 ${r.taste} ／ 原価 約${yen(cost)} ／ 味の傾向：${r.tags.join("・")}</div>
+    ${lack.length ? `<div class="small" style="color:var(--bad);font-weight:700">⚠️ 在庫がない食材があります：${lack.map(id=>ING_BY_ID[id].name).join("、")}（試作はできますが、営業で出すには仕入れが必要です）</div>` : ""}
+    <button class="btn big" id="btn-cook" style="margin-top:8px">🍳 この組み合わせで作ってみる！</button>
+  </div>`;
+  box.querySelector("#btn-cook").addEventListener("click", ()=> doCook(p));
+}
+function doCook(p){
+  const r = cookCalc(cookSel, cookMethod, S);
+  const cost = Math.round(cookSel.reduce((s,id)=> s + (S.avgCost[id] || ING_BY_ID[id].price), 0));
+  const sugg = r.fail
+    ? ["謎の物体X", "どろどろミックス", "店主の黒歴史", "実験作その1"]
+    : suggestNames(cookSel, cookMethod);
+  const sugPrice = r.fail ? 100 : Math.round(cost * 2.4 / 10) * 10;
+  modal(`<h3>${r.fail ? "😱 失敗作が完成…" : "🎉 新しい料理が完成！"}</h3>
+    <p class="small">食材：${cookSel.map(id=>ING_BY_ID[id].emoji + ING_BY_ID[id].name).join("＋")} ／ 調理法：${METHODS[cookMethod].icon}${METHODS[cookMethod].name}<br>
+    美味しさ <b>${r.taste}</b> ／ 原価 ${yen(cost)} ／ 味の傾向：${r.tags.join("・")}</p>
+    ${r.fail ? '<p class="small" style="color:var(--bad);font-weight:700">相性が悪かったみたい…。失敗作もメニューに安く載せられますが、評判が下がるかも。載せずに捨てることもできます。</p>' : ""}
+    <label class="small" style="font-weight:700">名前の候補（タップで入力）</label>
+    <div>${sugg.map(n=>`<button class="chip" data-sug="${esc(n)}" style="min-height:2.2rem">${esc(n)}</button>`).join("")}</div>
+    <label class="small" style="font-weight:700">料理名（自由に決められます）</label>
+    <input type="text" id="dish-name" maxlength="20" value="${esc(sugg[0])}" />
+    <label class="small" style="font-weight:700">販売価格（円・完全自由！高すぎると売れにくくなります）</label>
+    <input type="number" id="dish-price" min="0" value="${sugPrice}" />
+    <p class="small">おすすめ価格の目安：${yen(sugPrice)}（原価×約2.4）</p>
+    <button class="btn big" id="m-save-dish">📖 レシピに保存する</button>
+    <button class="btn sub big" style="margin-top:8px" onclick="closeModal()">やめる</button>`);
+  $$("#modal [data-sug]").forEach(b=> b.addEventListener("click", ()=>{ $("#dish-name").value = b.dataset.sug; }));
+  $("#m-save-dish").addEventListener("click", ()=>{
+    const name = $("#dish-name").value.trim() || sugg[0];
+    const price = Math.max(0, Math.floor(+$("#dish-price").value || 0));
+    S.recipes.push({ id:"r"+(S.seq++), name, ings: cookSel.slice(), method: cookMethod,
+      taste: r.taste, fail: r.fail, tags: r.tags, cost, price, sold: 0 });
+    saveGame(); closeModal(); cookSel = [];
+    toast(r.fail ? "失敗作をレシピに残しました" : "「" + name + "」を開発しました！");
+    renderCook(p);
+  });
+}
+function recipeHTML(r, inMenu){
+  const cost = recipeCostNow(r);
+  return `<div class="recipe ${r.fail?'fail':''}">
+    <div class="rn">${r.fail ? "😱 " : "🍽️ "}${esc(r.name)} ${r.fail ? '<span class="salebadge">失敗作</span>' : ""}</div>
+    <div class="small">${r.ings.map(id=>ING_BY_ID[id].emoji + ING_BY_ID[id].name).join("＋")} ／ ${METHODS[r.method].icon}${METHODS[r.method].name}</div>
+    <div class="tastebar"><i style="width:${r.taste}%"></i></div>
+    <div class="small">美味しさ ${r.taste} ／ 原価 ${yen(cost)} ／ 累計 ${r.sold}食 ／ 在庫で作れる数：<b>${servingsOf(r)}食</b></div>
+    <div>${r.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>
+    <div style="display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap">
+      <span class="small" style="font-weight:700">価格</span>
+      <input type="number" min="0" value="${r.price}" data-price="${r.id}" style="width:110px" />
+      <span class="small">円</span>
+      ${inMenu
+        ? `<button class="btn sub" data-unmenu="${r.id}">メニューから外す</button>`
+        : (S.menu.includes(r.id)
+            ? `<button class="btn sub" data-unmenu="${r.id}">メニューから外す</button>`
+            : `<button class="btn" data-menu="${r.id}">📋 メニューに載せる</button>`)}
+      <button class="btn sub" data-delrecipe="${r.id}">🗑️</button>
+    </div>
+  </div>`;
+}
+function bindRecipeButtons(p){
+  p.querySelectorAll("[data-price]").forEach(inp=> inp.addEventListener("change", ()=>{
+    const r = S.recipes.find(x=>x.id === inp.dataset.price);
+    if(r){ r.price = Math.max(0, Math.floor(+inp.value || 0)); saveGame(); toast("価格を変更しました"); }
+  }));
+  p.querySelectorAll("[data-menu]").forEach(b=> b.addEventListener("click", ()=>{
+    if(S.menu.length >= menuSlots()){ toast("メニュー枠がいっぱいです（拡張で増やせます）"); return; }
+    S.menu.push(b.dataset.menu); saveGame(); renderPanel();
+  }));
+  p.querySelectorAll("[data-unmenu]").forEach(b=> b.addEventListener("click", ()=>{
+    S.menu = S.menu.filter(id=> id !== b.dataset.unmenu); saveGame(); renderPanel();
+  }));
+  p.querySelectorAll("[data-delrecipe]").forEach(b=> b.addEventListener("click", ()=>{
+    const r = S.recipes.find(x=>x.id === b.dataset.delrecipe);
+    modal(`<h3>レシピを捨てますか？</h3><p class="small">「${esc(r ? r.name : "")}」のレシピを削除します。</p>
+      <button class="btn bad big" id="m-delr">捨てる</button>
+      <button class="btn sub big" style="margin-top:8px" onclick="closeModal()">やめる</button>`);
+    $("#m-delr").addEventListener("click", ()=>{
+      S.recipes = S.recipes.filter(x=>x.id !== b.dataset.delrecipe);
+      S.menu = S.menu.filter(id=> id !== b.dataset.delrecipe);
+      saveGame(); closeModal(); renderPanel();
+    });
+  }));
+}
+
+/* ================= ③ メニュー編成 ================= */
+function renderMenu(p){
+  const menuRecipes = S.menu.map(id=> S.recipes.find(r=>r.id === id)).filter(Boolean);
+  const others = S.recipes.filter(r=> !S.menu.includes(r.id));
+  const g = GENRE_BY_ID[S.genreId];
+  let html = `<div class="card">
+    <h3>📋 メニュー編成（${S.menu.length} / ${menuSlots()}品）</h3>
+    <p class="small">営業時間も選べます。長く開けるほどお客さんは増えますが、食材も多く使います。</p>
+    <div class="supbtns">
+      ${[["short","みじかめ（3時間）",0.6],["normal","ふつう（5時間）",1],["long","ながめ（8時間）",1.5]].map(([k,label])=>
+        `<button class="supbtn ${S.hours===k?'on':''}" data-hours="${k}">${label}</button>`).join("")}
+    </div>
+    <h3 style="margin-top:10px">🏮 今日のメニュー</h3>
+    ${menuRecipes.map(r=> recipeHTML(r, true)).join("") || '<p class="small">メニューが空です。下のレシピから載せてください。</p>'}
+    <p class="small">💡 ${esc(g.name)}の客層に合う料理には「客層マッチ」の追い風があります。合わない料理も出せますが、少し売れにくくなります。</p>
+    <h3 style="margin-top:12px">📖 レシピ一覧から追加</h3>
+    ${others.map(r=> recipeHTML(r, false)).join("") || '<p class="small">追加できるレシピはありません。「開発」で新しい料理を作れます。</p>'}
+  </div>`;
+  p.innerHTML = html;
+  p.querySelectorAll("[data-hours]").forEach(b=> b.addEventListener("click", ()=>{ S.hours = b.dataset.hours; saveGame(); renderMenu(p); }));
+  bindRecipeButtons(p);
+  // 客層マッチ表示を各メニュー料理に付け足す
+  menuRecipes.forEach(r=>{
+    const m = r.tags.some(t=> g.tags.includes(t));
+    const el = p.querySelector(`[data-price="${r.id}"]`);
+    if(el){ const span = document.createElement("span"); span.className = "chip"; span.textContent = m ? "💖 客層マッチ" : "😐 客層ふつう"; el.parentElement.appendChild(span); }
+  });
+}
+
+/* ================= ④ 営業 ================= */
+let biz = null; // 営業中の一時状態
+function renderBiz(p){
+  if(S.bizDone){ renderSettlement(p, false); return; }
+  if(!biz){
+    p.innerHTML = `<div class="card">
+      <h3>🏮 営業をはじめよう</h3>
+      <p class="small">今日の天気：${S.weather} ／ ${WEEKDAYS[weekdayOf(S.day)]}曜日 ／ 営業時間：${S.hours==="short"?"みじかめ（3時間）":S.hours==="long"?"ながめ（8時間）":"ふつう（5時間）"}<br>
+      メニュー ${S.menu.length}品 ／ 席数 ${S.seats} ／ 評判 ⭐${S.stars.toFixed(1)}</p>
+      <p class="small">お客さんは「今日食べたいもの」を持って来ます。需要に合う料理ほど売れます。途中で<b>早めに閉店</b>もできます。</p>
+      <button class="btn big" id="btn-open" ${S.menu.length ? "" : "disabled"}>🏮 開店する！</button>
+      ${S.menu.length ? "" : '<p class="small" style="color:var(--bad);font-weight:700">メニューが空です。「メニュー」から料理を載せてください。</p>'}
+    </div>`;
+    const b = p.querySelector("#btn-open");
+    if(b) b.addEventListener("click", ()=> startBiz(p));
+    return;
+  }
+  // 営業中
+  p.innerHTML = `<div class="card">
+    <h3>🏮 営業中…（${biz.done}/${biz.total}人）</h3>
+    <div id="stage">${biz.face}</div>
+    <div class="kv"><span>今日の売上（途中）</span><b>${yen(biz.sales)}</b></div>
+    <div class="kv"><span>売れた数</span><b>${biz.soldCount}食</b></div>
+    <div id="bizlog">${biz.log.map(l=>`<div>${esc(l)}</div>`).join("")}</div>
+    <button class="btn sub big" id="btn-close-early" style="margin-top:10px">🌙 早めに閉店する</button>
+  </div>`;
+  p.querySelector("#btn-close-early").addEventListener("click", ()=>{ finishBiz(p); });
+}
+function startBiz(p){
+  const g = GENRE_BY_ID[S.genreId];
+  const w = WEATHERS.find(x=>x.name === S.weather) || WEATHERS[2];
+  const wd = weekdayOf(S.day);
+  const hoursF = S.hours === "short" ? 0.6 : S.hours === "long" ? 1.5 : 1;
+  let base = (5 + S.seats * 0.9 + (S.level - 1) * 2.5) * hoursF * w.foot * (0.65 + S.stars * 0.14);
+  base *= 0.9 + Math.random() * 0.25;
+  const total = Math.max(3, Math.round(base));
+  biz = { total, done: 0, sales: 0, cogs: 0, soldCount: 0, satSum: 0, satN: 0,
+          reviews: [], log: ["🏮 開店しました！"], face: "😊", timer: null, moodTags: w.tags.slice() };
+  renderBiz(p);
+  biz.timer = setInterval(()=> stepBiz(p), 650);
+}
+function pickCustomerType(){
+  const g = GENRE_BY_ID[S.genreId];
+  const wd = weekdayOf(S.day);
+  const pool = [];
+  Object.keys(CTYPES).forEach(k=>{
+    let wgt = 1;
+    if(g.clients.includes(k)) wgt += 2.2;
+    if((wd === 5 || wd === 6) && (k === "family" || k === "tourist" || k === "couple")) wgt += 1.2;
+    if(wd < 5 && (k === "salary" || k === "ol")) wgt += 1.0;
+    pool.push([k, wgt]);
+  });
+  let sum = pool.reduce((s, x)=> s + x[1], 0), r = Math.random() * sum;
+  for(const [k, wgt] of pool){ r -= wgt; if(r <= 0) return k; }
+  return "young";
+}
+function stepBiz(p){
+  p = document.getElementById("panel");
+  if(!biz || !p) return;
+  if(biz.done >= biz.total){ finishBiz(p); return; }
+  biz.done++;
+  const ck = pickCustomerType(), C = CTYPES[ck];
+  // 今日の気分：客層の好み＋天気の気分から1つ
+  const wants = C.tags.concat(biz.moodTags);
+  const want = wants[Math.floor(Math.random() * wants.length)];
+  const g = GENRE_BY_ID[S.genreId];
+  let best = null, bestScore = -1;
+  S.menu.map(id=> S.recipes.find(r=>r.id === id)).filter(Boolean).forEach(r=>{
+    if(servingsOf(r) <= 0) return;
+    if(r.price > C.budget * 2.2) return; // 予算の倍以上は最初から候補外
+    let sc = r.taste * 0.45;
+    if(r.tags.includes(want)) sc += 34;
+    if(r.tags.some(t=> C.tags.includes(t))) sc += 10;
+    if(r.tags.some(t=> g.tags.includes(t))) sc += 8;   // ジャンル客層マッチ
+    const fair = recipeCostNow(r) * 2 + r.taste * 3;
+    if(r.price <= fair) sc += 14; else sc -= Math.min(40, (r.price / fair - 1) * 30);
+    sc += Math.random() * 12;
+    if(sc > bestScore){ bestScore = sc; best = r; }
+  });
+  if(!best || bestScore < 34){
+    biz.log.unshift(`${C.icon} ${C.name}：「${want}」な気分…合うメニューがなく帰った`);
+    biz.face = C.icon + "💦";
+    if(Math.random() < 0.35) biz.reviews.push({ text: REVIEWS_NONE[Math.floor(Math.random() * REVIEWS_NONE.length)], stars: 2, bad: true });
+  } else {
+    best.ings.forEach(id=>{ S.stock[id] = Math.max(0, (S.stock[id] || 0) - 1); });
+    best.sold++;
+    const cogs = recipeCostNow(best);
+    biz.sales += best.price; biz.cogs += cogs; biz.soldCount++;
+    let sat = 2.4 + best.taste / 38 + (best.tags.includes(want) ? 0.7 : 0) + S.interior * 0.18;
+    const fair = cogs * 2 + best.taste * 3;
+    if(best.price > fair * 1.5) sat -= 0.9;
+    if(best.fail) sat -= 1.6;
+    sat = Math.max(1, Math.min(5, sat));
+    biz.satSum += sat; biz.satN++;
+    biz.log.unshift(`${C.icon} ${C.name}：「${want}」気分で「${best.name}」${yen(best.price)} ${sat >= 4 ? "😍" : sat >= 3 ? "😊" : sat >= 2 ? "😐" : "😖"}`);
+    biz.face = C.icon + (sat >= 4 ? "😍" : sat >= 3 ? "😊" : "😐");
+    if(Math.random() < 0.5){
+      const pool = best.fail ? REVIEWS_FAIL : sat >= 3.8 ? REVIEWS_GOOD : sat >= 2.6 ? REVIEWS_MID : REVIEWS_BAD;
+      biz.reviews.push({ text: pool[Math.floor(Math.random() * pool.length)].replace("{d}", best.name), stars: Math.round(sat), bad: sat < 2.6 || best.fail });
+    }
+  }
+  if(biz.done >= biz.total){ finishBiz(p); return; }
+  renderBiz(p);
+}
+function finishBiz(p){
+  p = document.getElementById("panel") || p;
+  if(biz && biz.timer) clearInterval(biz.timer);
+  if(!biz) return;
+  const avgSat = biz.satN ? biz.satSum / biz.satN : 3;
+  const before = S.stars;
+  S.stars = Math.max(1, Math.min(5, S.stars + (avgSat - 3) * 0.06 + (biz.soldCount === 0 ? -0.05 : 0)));
+  S.money += biz.sales;
+  S.cumSales += biz.sales;
+  S.reviewCount += biz.reviews.length;
+  S.reviews = biz.reviews.slice(0, 6);
+  S.lastDay = { sales: biz.sales, cogs: Math.round(biz.cogs), spend: S.daySpend, sold: biz.soldCount,
+                customers: biz.total, served: biz.satN, starBefore: before, starAfter: S.stars, hours: S.hours };
+  const newLevel = levelFromSales(S.cumSales);
+  S.levelUp = newLevel > S.level; S.level = newLevel;
+  S.bizDone = true;
+  biz = null;
+  saveGame();
+  if(net.conn && net.open){ sendSnapshot(); }
+  renderSettlement(p, true);
+  renderHUD(); renderStreet();
+}
+function renderSettlement(p, fresh){
+  const d = S.lastDay; if(!d){ p.innerHTML = '<div class="card"><p class="small">まだ決算がありません。</p></div>'; return; }
+  const profit = d.sales - d.cogs - d.spend;
+  p.innerHTML = `<div class="card">
+    <h3>🧾 ${S.day}日目の決算</h3>
+    ${S.levelUp ? '<p style="font-weight:800;color:var(--accent)">🎉 店レベルが ' + S.level + ' に上がりました！お客さんが増えやすくなります</p>' : ""}
+    <div class="kv"><span>来客数</span><b>${d.customers}人（注文 ${d.served}人）</b></div>
+    <div class="kv"><span>売上</span><b>${yen(d.sales)}（${d.sold}食）</b></div>
+    <div class="kv"><span>料理の原価</span><b>− ${yen(d.cogs)}</b></div>
+    <div class="kv"><span>今日の仕入れ</span><b>− ${yen(d.spend)}</b></div>
+    <div class="kv"><span>今日の収支</span><b style="color:${profit>=0?'var(--good)':'var(--bad)'}">${profit>=0?'+':''}${yen(profit)}</b></div>
+    <div class="kv"><span>評判</span><b>⭐ ${d.starBefore.toFixed(1)} → ${d.starAfter.toFixed(1)}</b></div>
+    <div class="kv"><span>所持金</span><b>${yen(S.money)}</b></div>
+    <h3 style="margin-top:12px">💬 クチコミ</h3>
+    ${S.reviews.length ? S.reviews.map(r=>`<div class="review ${r.bad?'badrev':''}"><span class="stars">${"★".repeat(Math.max(1,r.stars))}${"☆".repeat(5-Math.max(1,r.stars))}</span> ${esc(r.text)}</div>`).join("") : '<p class="small">今日はクチコミがありませんでした。</p>'}
+    <p class="small">「拡張」で席や設備を買ってから、次の日へ進みましょう。</p>
+    <button class="btn big" id="btn-nextday">🌅 次の日へ（${S.day + 1}日目）</button>
+    <button class="btn sub big" id="btn-toslots" style="margin-top:8px">💾 セーブしてタイトルへ</button>
+  </div>`;
+  p.querySelector("#btn-nextday").addEventListener("click", ()=>{
+    S.day++; S.bizDone = false; S.daySpend = 0; S.lastDay = null; S.levelUp = false;
+    rollMarket(S); saveGame();
+    view = "buy"; renderAll();
+    toast(S.day + "日目のはじまりです");
+  });
+  p.querySelector("#btn-toslots").addEventListener("click", ()=>{ saveGame(); S = null; curSlot = -1; renderSlots(); show("scr-slots"); });
+}
+
+/* ================= ⑤ 拡張 ================= */
+function renderGrow(p){
+  const items = [
+    {key:"seat", icon:"🪑", name:"席を増やす（+4席）", desc:"お客さんの入りが良くなります", cost: 50000 + S.expandLv * 0 + (S.seats - 8) * 8000, can: true, act: ()=>{ S.seats += 4; }},
+    {key:"fryer", icon:"🍤", name:"フライヤー", desc:"調理法「揚げる」が使えるようになります", cost: 35000, can: !S.equip.fryer, act: ()=>{ S.equip.fryer = true; }},
+    {key:"steamer", icon:"💨", name:"蒸し器", desc:"調理法「蒸す」が使えるようになります", cost: 22000, can: !S.equip.steamer, act: ()=>{ S.equip.steamer = true; }},
+    {key:"fridge", icon:"🧊", name:"業務用冷蔵庫", desc:"調理法「冷やす」が使えるようになります", cost: 28000, can: !S.equip.fridge, act: ()=>{ S.equip.fridge = true; }},
+    {key:"oven", icon:"🔥", name:"高性能オーブン", desc:"「焼く」料理の美味しさが上がります", cost: 60000, can: !S.equip.oven, act: ()=>{ S.equip.oven = true; }},
+    {key:"menu", icon:"📋", name:"メニュー枠 +2", desc:"メニューに載せられる料理が増えます", cost: 40000 + S.menuBonus * 15000, can: true, act: ()=>{ S.menuBonus += 2; }},
+    {key:"interior1", icon:"🪴", name:"内装リフォーム（観葉植物と壁紙）", desc:"お客さんの満足度が上がりやすくなります", cost: 80000, can: S.interior < 1, act: ()=>{ S.interior = 1; }},
+    {key:"interior2", icon:"🛋️", name:"内装リフォーム（高級家具）", desc:"満足度がさらに上がります", cost: 200000, can: S.interior === 1, act: ()=>{ S.interior = 2; }},
+    {key:"interior3", icon:"✨", name:"内装リフォーム（全面改装）", desc:"満足度が大きく上がります", cost: 500000, can: S.interior === 2, act: ()=>{ S.interior = 3; }},
+    {key:"sign", icon:"🪧", name:"看板リニューアル", desc:"評判が少し上がり、客足が良くなります", cost: 30000, can: true, act: ()=>{ S.stars = Math.min(5, S.stars + 0.15); }},
+    {key:"expand", icon:"🏠", name:"店舗拡張工事", desc:"席 +8・メニュー枠 +2 の大型工事", cost: 300000, can: true, act: ()=>{ S.seats += 8; S.menuBonus += 2; S.expandLv++; }},
+  ];
+  let html = `<div class="card">
+    <h3>🔨 店の拡張・設備投資</h3>
+    <p class="small">ロックはありません。<b>お金があればいつでも買えます。</b>所持金：${yen(S.money)}</p>
+    ${S.bizDone && S.lastDay ? '<p class="small">今日の決算は「営業」タブで見られます。次の日へ進むのもそちらから。</p>' : ""}
+    ${items.map((it, i)=>`
+      <div class="ingrow">
+        <span class="em">${it.icon}</span>
+        <span><span class="nm">${it.name}</span><br><span class="small">${it.desc}</span></span>
+        <span class="pr">${it.can ? `<b>${yen(it.cost)}</b><br><button class="btn" data-grow="${i}" ${S.money < it.cost ? "disabled" : ""}>買う</button>` : '<span class="chip">購入済み ✓</span>'}</span>
+      </div>`).join("")}
+    <div style="margin-top:12px">
+      <button class="btn sub big" id="btn-toslots2">💾 セーブしてタイトルへ</button>
+    </div>
+  </div>`;
+  p.innerHTML = html;
+  p.querySelectorAll("[data-grow]").forEach(b=> b.addEventListener("click", ()=>{
+    const it = items[+b.dataset.grow];
+    if(S.money < it.cost){ toast("お金が足りません"); return; }
+    S.money -= it.cost; it.act(); saveGame();
+    toast(it.name + " を購入しました！");
+    renderAll();
+  }));
+  p.querySelector("#btn-toslots2").addEventListener("click", ()=>{ saveGame(); S = null; curSlot = -1; renderSlots(); show("scr-slots"); });
+}
+
+/* ================= ⑥ 通信（PeerJS） ================= */
+const NET_PREFIX = "cookst-v1-";
+let net = { peer: null, conn: null, open: false, isHost: false, code: "", seq: 0, lastRecvSeq: 0, pending: {}, resendTimer: null, myVersion: VERSION, peerVersion: null };
+function netLog(msg){
+  const el = document.getElementById("netlog");
+  const line = "[" + new Date().toLocaleTimeString("ja-JP") + "] " + msg;
+  if(el){ el.textContent += line + "\n"; el.scrollTop = el.scrollHeight; }
+  net._log = (net._log || "") + line + "\n";
+}
+function mySnapshot(){
+  return { shopName: S.shopName, genreId: S.genreId, level: S.level, stars: Math.round(S.stars * 10) / 10,
+           day: S.day, signature: signatureDish() || "（なし）",
+           menuNames: S.menu.map(id=>{ const r = S.recipes.find(x=>x.id === id); return r ? r.name : ""; }).filter(Boolean) };
+}
+function netSend(obj, critical){
+  if(!net.conn || !net.open) { netLog("送信できません（未接続）"); return; }
+  if(critical){
+    obj.seq = ++net.seq; obj.needAck = true;
+    net.pending[obj.seq] = obj;
+    net.conn.send(obj);
+    netLog("送信（重要 seq=" + obj.seq + "）: " + obj.type);
+  } else {
+    net.conn.send(obj);
+  }
+}
+function sendSnapshot(){ netSend({ type: "snapshot", snap: mySnapshot(), version: VERSION }, true); }
+function startResendLoop(){
+  stopResendLoop();
+  net.resendTimer = setInterval(()=>{
+    const keys = Object.keys(net.pending);
+    if(!keys.length || !net.conn || !net.open) return;
+    keys.forEach(k=>{ net.conn.send(net.pending[k]); netLog("再送 seq=" + k); });
+  }, 3000);
+}
+function stopResendLoop(){ if(net.resendTimer) clearInterval(net.resendTimer); net.resendTimer = null; }
+function netSetupConn(conn){
+  net.conn = conn;
+  conn.on("open", ()=>{
+    net.open = true;
+    netLog("データ接続が開きました");
+    netSend({ type: "hello", version: VERSION }, false);
+    sendSnapshot();
+    startResendLoop();
+    renderAll();
+  });
+  conn.on("data", data=>{
+    if(!data || !data.type) return;
+    if(data.needAck){ net.conn.send({ type: "ack", ackSeq: data.seq }); }
+    if(data.type === "ack"){
+      if(net.pending[data.ackSeq]){ delete net.pending[data.ackSeq]; netLog("ACK受信 seq=" + data.ackSeq); }
+      return;
+    }
+    if(data.seq != null){
+      if(data.seq <= net.lastRecvSeq){ netLog("重複を破棄 seq=" + data.seq); return; }
+      net.lastRecvSeq = data.seq;
+    }
+    if(data.type === "hello"){
+      net.peerVersion = data.version;
+      netLog("相手のバージョン: " + data.version);
+      if(data.version !== VERSION) netLog("⚠️ バージョンが違いますが、切断せず続けます");
+      renderPanel();
+    }
+    if(data.type === "snapshot"){
+      friendShop = data.snap;
+      netLog("友達の店の情報を受信: " + data.snap.shopName);
+      renderStreet();
+      toast("🏠 向かいに友達の店が建ちました！");
+    }
+  });
+  conn.on("close", ()=>{ net.open = false; netLog("接続が閉じました（本当の切断）"); stopResendLoop(); renderPanel(); });
+  conn.on("error", err=>{ netLog("接続エラー（軽微なものは継続）: " + (err && err.type ? err.type : err)); });
+  if(conn.peerConnection){
+    conn.peerConnection.addEventListener("iceconnectionstatechange", ()=>{
+      const st = conn.peerConnection.iceConnectionState;
+      netLog("ICE状態: " + st);
+      if(st === "disconnected") netLog("⚠️ 一時的な揺らぎです。切断扱いしません");
+    });
+  }
+}
+const PEER_CFG = { config: { iceServers: [
+  { urls: "stun:stun.l.google.com:19302" },
+  { urls: "stun:stun1.l.google.com:19302" },
+  { urls: "turn:openrelay.metered.ca:80", username: "openrelayproject", credential: "openrelayproject" },
+  { urls: "turn:openrelay.metered.ca:443", username: "openrelayproject", credential: "openrelayproject" },
+] } };
+function makeCode(){ const cs = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; let s = ""; for(let i = 0; i < 4; i++) s += cs[Math.floor(Math.random() * cs.length)]; return s; }
+function hostRoom(){
+  if(typeof Peer === "undefined"){ netLog("通信ライブラリを読み込めませんでした（電波の良い場所で開き直してね）"); renderPanel(); return; }
+  const code = makeCode(); net.code = code; net.isHost = true;
+  netLog("部屋を作成中… コード: " + code);
+  renderPanel();
+  if(net.peer) net.peer.destroy();
+  net.peer = new Peer(NET_PREFIX + code, PEER_CFG);
+  net.peer.on("open", ()=>{ netLog("部屋ができました。コード " + code + " を友達に伝えてね"); renderPanel(); });
+  net.peer.on("connection", conn=>{ netLog("友達が接続してきました"); netSetupConn(conn); });
+  net.peer.on("error", err=>{
+    netLog("Peerエラー: " + (err.type || err));
+    if(err.type === "unavailable-id"){ netLog("コードが重複しました。別のコードで作り直します"); setTimeout(hostRoom, 600); }
+  });
+}
+function joinRoom(code){
+  if(typeof Peer === "undefined"){ netLog("通信ライブラリを読み込めませんでした（電波の良い場所で開き直してね）"); renderPanel(); return; }
+  code = (code || "").trim().toUpperCase();
+  if(code.length !== 4){ toast("4文字のコードを入力してね"); return; }
+  net.code = code; net.isHost = false;
+  netLog("部屋 " + code + " に接続中…");
+  renderPanel();
+  if(net.peer) net.peer.destroy();
+  net.peer = new Peer(PEER_CFG);
+  net.peer.on("open", ()=>{
+    const conn = net.peer.connect(NET_PREFIX + code, { reliable: true });
+    netSetupConn(conn);
+  });
+  net.peer.on("error", err=>{ netLog("Peerエラー: " + (err.type || err)); renderPanel(); });
+}
+function renderNet(p){
+  const verWarn = net.peerVersion && net.peerVersion !== VERSION;
+  p.innerHTML = `<div class="card">
+    <h3>📡 通信 ― 友達の店とご近所づきあい</h3>
+    <p class="small">競争は一切なし。お互いの店の様子（店名・ジャンル・評判・看板メニュー）を送り合って、向かいの通りに友達の店が建ちます。</p>
+    <div class="kv"><span>状態</span><b>${net.open ? "🟢 接続中" : net.peer ? "🟡 接続待ち" : "⚪ 未接続"}</b></div>
+    ${net.code ? `<div class="kv"><span>部屋コード</span><b style="font-size:1.2rem;letter-spacing:.3em">${net.code}</b></div>` : ""}
+    ${verWarn ? '<p class="small" style="color:var(--bad);font-weight:700">⚠️ 相手とバージョンが違います（切断はしません。そのまま遊べます）</p>' : ""}
+    <button class="btn big" id="btn-host">🏠 部屋を作る（コード発行）</button>
+    <div style="display:flex;gap:6px;margin-top:8px">
+      <input type="text" id="join-code" maxlength="4" placeholder="4文字コード" style="text-transform:uppercase" />
+      <button class="btn" id="btn-join" style="flex:0 0 auto">入る</button>
+    </div>
+    <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">
+      <button class="btn sub" id="btn-resend" ${net.open ? "" : "disabled"}>🔄 店の情報を手動で再送</button>
+      <button class="btn sub" id="btn-disconnect">切断する</button>
+    </div>
+    <h3 style="margin-top:14px">📜 通信ログ</h3>
+    <div id="netlog">${esc(net._log || "")}</div>
+  </div>`;
+  p.querySelector("#btn-host").addEventListener("click", hostRoom);
+  p.querySelector("#btn-join").addEventListener("click", ()=> joinRoom(p.querySelector("#join-code").value));
+  p.querySelector("#btn-resend").addEventListener("click", ()=>{ sendSnapshot(); toast("店の情報を再送しました"); });
+  p.querySelector("#btn-disconnect").addEventListener("click", ()=>{
+    if(net.conn) net.conn.close();
+    if(net.peer) net.peer.destroy();
+    net.peer = null; net.conn = null; net.open = false; friendShop = null;
+    stopResendLoop(); netLog("切断しました"); renderAll();
+  });
+}
+
+/* ================= 初期化 ================= */
+renderSlots();
+show("scr-slots");
+</script>
+</body>
+</html>
