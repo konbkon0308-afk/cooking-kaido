@@ -173,14 +173,14 @@ select{font-family:inherit; font-size:1rem; padding:6px 10px; border-radius:12px
 </head>
 <body>
 <div id="app">
-  <div id="banner">🍳 クッキング街道 <span class="ver">バージョン 1</span></div>
+  <div id="banner">🍳 クッキング街道 <span class="ver">バージョン 2</span></div>
 
   <!-- ===== セーブスロット ===== -->
   <section id="scr-slots">
     <div class="card" style="text-align:center">
       <div style="font-size:2.2rem">🏘️🍜🍰</div>
       <h2>自分だけのお店を作ろう！</h2>
-      <p class="small">食材100種以上 × 調理法の組み合わせで料理を開発して、<br>お客さんの「食べたい！」に応える経営ゲームです。</p>
+      <p class="small">食材250種以上 × 調理法の組み合わせで料理を開発して、<br>お客さんの「食べたい！」に応える経営ゲームです。<br>店員を雇ったり、店を進化させたりもできます！</p>
     </div>
     <div id="slotlist"></div>
   </section>
@@ -192,6 +192,7 @@ select{font-family:inherit; font-size:1rem; padding:6px 10px; border-radius:12px
       <label class="small" style="font-weight:700">店名（自由につけられます）</label>
       <input type="text" id="newname" maxlength="16" placeholder="例：ほしぞら食堂" />
       <p class="small">ジャンルは店の個性とボーナスの元です。<b>出せる料理は制限されません</b>（寿司屋でケーキもOK！）。ジャンルと合う料理はお客さんに喜ばれやすくなります。</p>
+      <p class="small">💰 開業資金は <b>¥1,000,000</b> からスタート。売上を伸ばすと店が「屋台→小さなお店→人気店…」と進化していきます！</p>
     </div>
     <div class="card">
       <h3>🍽️ 店のジャンルを選ぶ</h3>
@@ -217,6 +218,7 @@ select{font-family:inherit; font-size:1rem; padding:6px 10px; border-radius:12px
       <span class="chip">💰 <b class="yen" id="hud-money"></b></span>
       <span class="chip">⭐ <b id="hud-stars"></b></span>
       <span class="chip">🪑 席 <b id="hud-seats"></b></span>
+      <span class="chip">👥 店員 <b id="hud-staff"></b></span>
     </div>
     <div id="steps"></div>
     <div id="street"></div>
@@ -230,6 +232,7 @@ select{font-family:inherit; font-size:1rem; padding:6px 10px; border-radius:12px
   <button data-view="menu">📋<br>メニュー</button>
   <button data-view="biz">🏮<br>営業</button>
   <button data-view="grow">🔨<br>拡張</button>
+  <button data-view="staff">👥<br>店員</button>
   <button data-view="net">📡<br>通信</button>
 </nav>
 
@@ -239,9 +242,9 @@ select{font-family:inherit; font-size:1rem; padding:6px 10px; border-radius:12px
 <script>
 "use strict";
 /* ============================================================
-   クッキング街道 バージョン1
+   クッキング街道 バージョン2
    ============================================================ */
-const VERSION = "1";
+const VERSION = "2";
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 const yen = n => "¥" + Math.round(n).toLocaleString("ja-JP");
@@ -274,7 +277,7 @@ const METHOD_SUFFIX = {
   steam:["蒸し","のせいろ蒸し","のふんわり蒸し","の包み蒸し"],
 };
 
-/* ================= 食材（124種） =================
+/* ================= 食材（253種） =================
    [id, 名前, 絵文字, 基準価格, カテゴリ, タグ, 得意な調理法] */
 const ING = [
 ["onion","玉ねぎ","🧅",60,"野菜",["洋","旨","甘"],["grill","boil","fry","mix"]],
@@ -400,9 +403,139 @@ const ING = [
 ["orangejuice","オレンジジュース","🧃",110,"飲み物",["甘","酸","冷"],["mix","chill"]],
 ["mint","ミント","🌱",50,"飲み物",["さっぱり","冷"],["mix","chill","cut"]],
 ["lemonade","レモネードの素","🍹",140,"飲み物",["甘","酸","冷"],["mix","chill"]],
+["kabu","かぶ","🫜",60,"野菜",["和","さっぱり"],["boil","cut","steam","grill"]],
+["komatsuna","小松菜","🥬",60,"野菜",["和","健康"],["boil","mix","steam","grill"]],
+["chingensai","チンゲン菜","🥬",70,"野菜",["中","健康"],["grill","boil","steam"]],
+["hakusai","白菜","🥬",90,"野菜",["和","中","さっぱり"],["boil","cut","mix","steam"]],
+["shungiku","春菊","🌿",90,"野菜",["和","旨"],["boil","mix","steam"]],
+["myoga","みょうが","🌸",90,"野菜",["和","さっぱり"],["cut","mix","chill"]],
+["shiso","しそ","🍃",50,"野菜",["和","さっぱり"],["cut","mix","chill"]],
+["celery","セロリ","🥬",80,"野菜",["洋","さっぱり"],["cut","mix","boil","chill"]],
+["zucchini","ズッキーニ","🥒",90,"野菜",["洋"],["grill","fry","boil","cut"]],
+["okura","オクラ","🫛",70,"野菜",["和","洋","健康"],["boil","cut","mix","grill"]],
+["asparagus","アスパラガス","🎋",130,"野菜",["洋","旨"],["grill","boil","steam","fry"]],
+["takenoko","たけのこ","🎍",150,"野菜",["和","旨"],["boil","grill","steam","cut"]],
+["maitake","まいたけ","🍄",130,"野菜",["和","旨"],["grill","fry","boil","steam"]],
+["enoki","えのき","🍄",70,"野菜",["和"],["boil","mix","steam","grill"]],
+["shimeji","しめじ","🍄",90,"野菜",["和","洋"],["boil","grill","steam","fry"]],
+["eringi","エリンギ","🍄",110,"野菜",["和","洋","旨"],["grill","fry","boil","steam"]],
+["nameko","なめこ","🍄",90,"野菜",["和"],["boil","mix","warm"]],
+["nira","にら","🌿",60,"野菜",["中","和","旨"],["grill","boil","mix","fry"]],
+["tomyo","豆苗","🌱",50,"野菜",["中","さっぱり"],["grill","boil","mix"]],
+["papurika","パプリカ","🫑",100,"野菜",["洋","甘"],["grill","cut","mix","fry"]],
+["edamame","枝豆","🫛",100,"野菜",["和","塩"],["boil","steam","mix"]],
+["satoimo","里芋","🥔",90,"野菜",["和"],["boil","steam","grill","fry"]],
+["gyusuji","牛すじ","🥩",280,"肉",["和","洋","肉","旨"],["boil","grill"]],
+["gyubara","牛バラ","🥩",380,"肉",["和","洋","肉","旨"],["grill","boil","fry"]],
+["butabara","豚バラ","🐖",260,"肉",["和","中","肉","こってり"],["grill","boil","fry","steam"]],
+["butarosu","豚ロース","🐷",280,"肉",["和","洋","肉"],["grill","fry","boil"]],
+["torimune","鶏むね肉","🍗",150,"肉",["和","洋","肉","健康"],["grill","boil","steam","fry"]],
+["tebasaki","手羽先","🍗",170,"肉",["和","肉","塩"],["grill","fry","boil"]],
+["sunagimo","砂肝","🍢",150,"肉",["和","肉","塩"],["grill","fry","boil"]],
+["sasami","ささみ","🍗",160,"肉",["和","洋","肉","健康"],["grill","steam","boil","fry"]],
+["baniku","馬肉","🐴",550,"肉",["和","肉","旨"],["cut","chill","grill"]],
+["shikaniku","鹿肉","🦌",600,"肉",["洋","肉","旨"],["grill","boil","steam"]],
+["namahamu","生ハム","🍖",350,"肉",["洋","肉","塩"],["cut","mix","chill"]],
+["cornedbeef","コンビーフ","🥫",240,"肉",["洋","肉","塩","こってり"],["grill","mix","fry","warm"]],
+["saladchicken","サラダチキン","🍗",190,"肉",["洋","肉","健康","さっぱり"],["cut","mix","chill","steam"]],
+["ikura","いくら","🔴",700,"魚介",["和","海","旨","塩"],["cut","mix","chill"]],
+["uni","うに","🟠",900,"魚介",["和","海","旨"],["cut","chill","mix","steam"]],
+["oyster","牡蠣","🦪",380,"魚介",["和","洋","海","旨"],["grill","fry","steam","boil"]],
+["tara","たら","🐟",200,"魚介",["和","海"],["boil","grill","fry","steam"]],
+["sawara","さわら","🐟",260,"魚介",["和","海"],["grill","boil","steam","cut"]],
+["karei","かれい","🐠",240,"魚介",["和","海"],["boil","grill","fry","steam"]],
+["anago","あなご","🐍",450,"魚介",["和","海","旨"],["grill","steam","boil"]],
+["katsuo","かつお","🐟",300,"魚介",["和","海","旨"],["cut","grill","chill"]],
+["sanma","さんま","🐟",150,"魚介",["和","海"],["grill","fry","boil"]],
+["shirasu","しらす","🐟",160,"魚介",["和","海","塩"],["mix","cut","warm","boil"]],
+["sakuraebi","桜えび","🦐",300,"魚介",["和","海"],["fry","mix","grill","boil"]],
+["hotaruika","ほたるいか","🦑",280,"魚介",["和","海"],["boil","cut","mix","grill"]],
+["shijimi","しじみ","🐚",180,"魚介",["和","海"],["boil","steam"]],
+["hamaguri","はまぐり","🐚",350,"魚介",["和","海","旨"],["boil","steam","grill"]],
+["mentaiko","明太子","🌶️",280,"魚介",["和","海","辛","塩"],["cut","mix","grill","warm"]],
+["wakasagi","わかさぎ","🐟",140,"魚介",["和","海"],["fry","grill","boil"]],
+["genmai","玄米","🍚",130,"主食",["和","主食","健康"],["boil","steam","warm","mix"]],
+["mochigome","もち米","🍚",140,"主食",["和","主食"],["steam","boil","warm"]],
+["pho","フォー","🍜",120,"主食",["中","主食","さっぱり"],["boil","warm"]],
+["bifun","ビーフン","🍜",110,"主食",["中","主食"],["boil","grill","warm"]],
+["harusame","春雨","🍜",90,"主食",["中","和","主食","さっぱり"],["boil","mix","warm"]],
+["couscous","クスクス","🍚",130,"主食",["洋","主食"],["boil","mix","warm","steam"]],
+["oatmeal","オートミール","🥣",100,"主食",["洋","主食","健康"],["boil","warm","mix"]],
+["nan","ナン","🫓",130,"主食",["洋","主食"],["grill","warm","mix"]],
+["baguette","バゲット","🥖",160,"主食",["洋","主食"],["grill","warm","cut"]],
+["croissant","クロワッサン","🥐",170,"主食",["洋","主食","甘"],["grill","warm","mix"]],
+["tofu","豆腐","⬜",70,"豆・乾物",["和","健康","さっぱり"],["boil","cut","mix","grill","steam"]],
+["aburaage","油揚げ","🟨",60,"豆・乾物",["和","旨"],["boil","grill","cut","mix"]],
+["atsuage","厚揚げ","🟧",90,"豆・乾物",["和","旨"],["grill","boil","fry","steam"]],
+["koyadofu","高野豆腐","⬜",80,"豆・乾物",["和"],["boil","steam","warm"]],
+["natto","納豆","🫘",60,"豆・乾物",["和","健康"],["mix","cut","warm"]],
+["konnyaku","こんにゃく","⬛",60,"豆・乾物",["和","健康"],["boil","grill","cut","mix"]],
+["fu","麩","🟤",70,"豆・乾物",["和"],["boil","warm","mix","steam"]],
+["okara","おから","🥣",40,"豆・乾物",["和","健康"],["mix","boil","grill"]],
+["kinako","きな粉","🟡",90,"豆・乾物",["和","甘","デザート"],["mix","warm","grill"]],
+["mozzarella","モッツァレラ","🧀",260,"乳製品・卵",["洋","こってり"],["grill","mix","cut","chill"]],
+["creamcheese","クリームチーズ","🧀",240,"乳製品・卵",["洋","甘","酸"],["mix","cut","chill"]],
+["camembert","カマンベール","🧀",300,"乳製品・卵",["洋","こってり","旨"],["grill","cut","chill","warm"]],
+["mascarpone","マスカルポーネ","🧀",320,"乳製品・卵",["洋","甘","デザート"],["mix","chill"]],
+["sourcream","サワークリーム","🥛",190,"乳製品・卵",["洋","酸","さっぱり"],["mix","chill","cut"]],
+["rennyu","練乳","🥛",130,"乳製品・卵",["甘","デザート"],["mix","chill","warm"]],
+["uzura","うずら卵","🥚",90,"乳製品・卵",["和","洋"],["boil","grill","mix","cut"]],
+["onsenegg","温泉卵","🥚",80,"乳製品・卵",["和","旨"],["mix","warm","cut","boil"]],
+["tonyu","豆乳","🥛",110,"乳製品・卵",["和","洋","健康","甘"],["mix","warm","boil","chill"]],
+["ponzu","ポン酢","🍋",90,"調味料",["和","酸","さっぱり"],["mix","chill","cut"]],
+["mentsuyu","めんつゆ","🍶",100,"調味料",["和","旨","塩"],["boil","warm","mix"]],
+["oystersauce","オイスターソース","🦪",130,"調味料",["中","旨","甘"],["boil","grill","mix"]],
+["nampla","ナンプラー","🐟",120,"調味料",["中","塩","旨"],["mix","boil","grill"]],
+["sweetchili","スイートチリソース","🌶️",110,"調味料",["中","甘","辛"],["mix","grill","chill"]],
+["balsamic","バルサミコ酢","🍇",200,"調味料",["洋","酸","甘"],["mix","grill","chill"]],
+["yuzukosho","柚子胡椒","🍋",140,"調味料",["和","辛","さっぱり"],["mix","cut","grill"]],
+["shichimi","七味唐辛子","🌶️",80,"調味料",["和","辛"],["mix","boil","grill"]],
+["sansho","山椒","🌿",130,"調味料",["和","辛"],["mix","grill","cut"]],
+["kurokosho","黒胡椒","🧂",90,"調味料",["洋","辛"],["mix","grill","boil"]],
+["cumin","クミン","🌰",110,"調味料",["辛","旨"],["boil","grill","mix"]],
+["garam","ガラムマサラ","🍛",150,"調味料",["辛","旨"],["boil","grill","mix"]],
+["basil","バジル","🌿",90,"調味料",["洋","さっぱり"],["mix","cut","grill","chill"]],
+["oregano","オレガノ","🌿",80,"調味料",["洋"],["mix","grill","boil"]],
+["turmeric","ターメリック","🟡",100,"調味料",["辛","健康"],["boil","mix","warm"]],
+["yakinikutare","焼肉のたれ","🥫",120,"調味料",["和","甘","旨"],["grill","mix","boil"]],
+["gomadare","ごまだれ","🥣",110,"調味料",["和","中","旨","こってり"],["mix","chill","boil"]],
+["shiokoji","塩麹","🍶",130,"調味料",["和","旨","塩"],["mix","boil","grill","steam"]],
+["sakuranbo","さくらんぼ","🍒",450,"果物",["甘","酸","デザート"],["cut","chill","mix"]],
+["nashi","なし","🍐",180,"果物",["甘","さっぱり"],["cut","chill","mix"]],
+["kaki","柿","🍊",150,"果物",["甘","デザート"],["cut","chill","mix","grill"]],
+["biwa","びわ","🍑",250,"果物",["甘"],["cut","chill","mix"]],
+["ichijiku","いちじく","🍇",280,"果物",["甘","デザート"],["cut","chill","mix","grill"]],
+["yuzu","ゆず","🍋",90,"果物",["酸","さっぱり","和"],["cut","mix","chill","warm"]],
+["lime","ライム","🍋",90,"果物",["酸","さっぱり"],["cut","mix","chill"]],
+["grapefruit","グレープフルーツ","🍊",130,"果物",["甘","酸","さっぱり"],["cut","chill","mix"]],
+["blueberry","ブルーベリー","🫐",300,"果物",["甘","酸","デザート"],["mix","chill","cut"]],
+["raspberry","ラズベリー","🍓",350,"果物",["甘","酸","デザート"],["mix","chill","cut"]],
+["laichi","ライチ","🍒",260,"果物",["甘","デザート","冷"],["cut","chill","mix"]],
+["shiratama","白玉粉","🍡",130,"甘味・製菓",["和","甘","デザート"],["boil","mix","warm"]],
+["warabiko","わらび粉","🟤",140,"甘味・製菓",["和","甘","デザート"],["mix","chill","warm"]],
+["kanten","寒天","⬜",100,"甘味・製菓",["和","デザート","健康"],["chill","boil","mix"]],
+["kuromitsu","黒蜜","🍯",150,"甘味・製菓",["和","甘","デザート"],["mix","chill","warm"]],
+["marshmallow","マシュマロ","☁️",130,"甘味・製菓",["洋","甘","デザート"],["mix","grill","chill","warm"]],
+["kuri","栗","🌰",240,"甘味・製菓",["和","甘"],["boil","steam","grill","mix"]],
+["murasakiimo","紫芋","🍠",150,"甘味・製菓",["和","甘","デザート"],["steam","boil","mix","grill"]],
+["vanilla","バニラエッセンス","🌼",160,"甘味・製菓",["洋","甘","デザート"],["mix","chill","warm"]],
+["almond","アーモンド","🥜",260,"甘味・製菓",["洋","旨"],["mix","grill","cut","chill"]],
+["kurumi","くるみ","🌰",240,"甘味・製菓",["洋","和","旨"],["mix","grill","cut"]],
+["maple","メープルシロップ","🍁",220,"甘味・製菓",["洋","甘","デザート"],["mix","warm","grill","chill"]],
+["wine","ワイン","🍷",500,"飲み物",["洋","酸"],["warm","boil","mix","chill"]],
+["beer","ビール","🍺",250,"飲み物",["洋","苦","冷"],["chill","mix","boil"]],
+["shochu","焼酎","🍶",300,"飲み物",["和"],["chill","mix","warm"]],
+["whisky","ウイスキー","🥃",450,"飲み物",["洋"],["chill","mix","warm"]],
+["umeshu","梅酒","🍸",350,"飲み物",["和","甘","酸"],["chill","mix"]],
+["amazake","甘酒","🍶",130,"飲み物",["和","甘","温"],["warm","mix","chill"]],
+["hojicha","ほうじ茶","🍵",120,"飲み物",["和","温","さっぱり"],["warm","mix","chill"]],
+["oolong","ウーロン茶","🍵",110,"飲み物",["中","さっぱり"],["warm","mix","chill"]],
+["cola","コーラ","🥤",90,"飲み物",["甘","冷"],["mix","chill"]],
+["cider","サイダー","🥤",80,"飲み物",["甘","冷","さっぱり"],["mix","chill"]],
+["gingerale","ジンジャーエール","🥤",100,"飲み物",["甘","冷","さっぱり"],["mix","chill"]],
 ];
 const ING_BY_ID = {}; ING.forEach(a=>{ ING_BY_ID[a[0]]={id:a[0],name:a[1],emoji:a[2],price:a[3],cat:a[4],tags:a[5],methods:a[6]}; });
-const ING_CATS = ["野菜","肉","魚介","主食","乳製品・卵","調味料","果物","甘味・製菓","飲み物"];
+const ING_CATS = ["野菜","肉","魚介","主食","豆・乾物","乳製品・卵","調味料","果物","甘味・製菓","飲み物"];
 
 /* 相性が悪いタグの組み合わせ */
 const CONFLICTS = [["甘","辛",22],["甘","海",15],["甘","塩",10],["苦","甘",6],["酸","こってり",6]];
@@ -413,19 +546,19 @@ const GENRES = [
 ["teishoku","和食","定食屋","🍱","#e08a3c","ごはん・味噌汁・おかずの安心感。毎日通える店。",["salary","family","regular"],["和","主食","旨"],"boil",["rice","miso","salmon","egg"]],
 ["washoku","和食","和食・割烹","🥢","#7a9e43","旬の食材を丁寧に仕上げる本格和食。",["regular","elder","couple"],["和","旨","海"],"steam",["tai","daikon","dashi","shiitake"]],
 ["sushi","和食","寿司屋","🍣","#3f7fbf","新鮮な魚をシャリと一緒に。職人の技が光る。",["couple","regular","tourist"],["和","海","旨"],"cut",["rice","maguro","salmon","wasabi"]],
-["kaisendon","和食","海鮮丼専門店","🍚","#2ea3a8","海の幸を山盛りにした丼が看板。",["tourist","family","young"],["和","海","主食"],"cut",["rice","maguro","ebi","ikura_dummy"]],
+["kaisendon","和食","海鮮丼専門店","🍚","#2ea3a8","海の幸を山盛りにした丼が看板。",["tourist","family","young"],["和","海","主食"],"cut",["rice","maguro","ebi","ikura"]],
 ["tonkatsu","和食","とんかつ屋","🐷","#c96a2e","サクサク衣とジューシーな豚肉。",["salary","family","young"],["和","肉","こってり"],"fry",["pork","cabbage","rice","sauce"]],
 ["udonsoba","和食","うどん・そば屋","🍜","#8a6f4d","だしの香りと麺のコシ。ほっとする味。",["elder","salary","regular"],["和","主食","旨"],"boil",["udon","dashi","negi","egg"]],
 ["onigiri","和食","おにぎり屋","🍙","#5b8c5a","握りたてのおにぎりと具だくさん味噌汁。",["young","ol","family"],["和","主食","海"],"mix",["rice","nori","salmon","miso"]],
-["izakaya","和食","居酒屋","🏮","#b03a2e","お酒と一品料理で夜を楽しむ大人の店。",["salary","regular","couple"],["和","肉","海","塩"],"grill",["chicken","ebi","edamame_dummy","potato"]],
-["nabe","和食","鍋・もつ煮屋","🍲","#a0522d","ぐつぐつ煮込む鍋で体も心もぽかぽか。",["family","regular","salary"],["和","肉","旨","温"],"boil",["horumon","cabbage","miso","tofu_dummy"]],
+["izakaya","和食","居酒屋","🏮","#b03a2e","お酒と一品料理で夜を楽しむ大人の店。",["salary","regular","couple"],["和","肉","海","塩"],"grill",["chicken","ebi","edamame","potato"]],
+["nabe","和食","鍋・もつ煮屋","🍲","#a0522d","ぐつぐつ煮込む鍋で体も心もぽかぽか。",["family","regular","salary"],["和","肉","旨","温"],"boil",["horumon","cabbage","miso","tofu"]],
 ["wagashi","和食","和菓子屋","🍡","#c98ba6","季節を映す上品な甘さの和スイーツ。",["elder","ol","tourist"],["和","甘","デザート"],"steam",["anko","mochi","matcha","azuki"]],
 ["bento","和食","弁当屋","🍱","#d9a441","お昼の味方。手作りおかずがぎっしり。",["salary","ol","family"],["和","主食","肉"],"grill",["rice","chicken","egg","broccoli"]],
 ["yakiniku","専門・その他","焼肉屋","🥩","#8e2f26","自分で焼く楽しさと肉の旨み。",["family","young","couple"],["肉","旨","こってり"],"grill",["beef","gyutan","pork","negi"]],
 ["steak","洋食・世界","ステーキハウス","🥩","#6e3b2a","厚切り肉を豪快に焼き上げる。",["couple","salary","tourist"],["洋","肉","こってり"],"grill",["beef","potato","butter","corn"]],
-["french","洋食・世界","フレンチ","🍷","#5d4a8a","ソースと盛り付けが美しい本格フランス料理。",["couple","ol","tourist"],["洋","旨","こってり"],"grill",["duck","cream","mushroom","wine_dummy"]],
+["french","洋食・世界","フレンチ","🍷","#5d4a8a","ソースと盛り付けが美しい本格フランス料理。",["couple","ol","tourist"],["洋","旨","こってり"],"grill",["duck","cream","mushroom","wine"]],
 ["italian","洋食・世界","イタリアン","🍝","#3e8e5a","パスタとピザ、トマトとチーズの王国。",["couple","ol","family"],["洋","主食","旨"],"boil",["pasta","tomato","cheese","bacon"]],
-["pasta","洋食・世界","パスタ専門店","🍝","#c2452d","茹でたてパスタと多彩なソース。",["ol","young","couple"],["洋","主食"],"boil",["pasta","ebi","mentaiko_dummy","cream"]],
+["pasta","洋食・世界","パスタ専門店","🍝","#c2452d","茹でたてパスタと多彩なソース。",["ol","young","couple"],["洋","主食"],"boil",["pasta","ebi","mentaiko","cream"]],
 ["pizza","洋食・世界","ピザ屋","🍕","#d3543a","窯焼きピザをみんなでシェア。",["family","young","couple"],["洋","主食","こってり"],"grill",["pizzadough","cheese","tomato","bacon"]],
 ["yoshoku","洋食・世界","洋食屋","🍽️","#b5762f","ハンバーグにオムライス、懐かしの味。",["family","regular","elder"],["洋","肉","主食"],"grill",["mince","egg","rice","ketchup"]],
 ["restaurant","洋食・世界","レストラン","🍴","#4a6fa5","何でも美味しい街のレストラン。",["family","couple","tourist"],["洋","和","旨"],"grill",["beef","salmon","potato","cream"]],
@@ -442,7 +575,7 @@ const GENRES = [
 ["crepe","スイーツ・カフェ","クレープ屋","🥞","#e58bb1","甘い香りとカラフルなトッピング。",["young","ol","couple"],["甘","デザート","洋"],"grill",["flour","cream","ichigo","banana"]],
 ["donut","スイーツ・カフェ","ドーナツ屋","🍩","#d98cb3","ふわふわドーナツがショーケースに並ぶ。",["young","ol","family"],["甘","デザート","洋"],"fry",["flour","choco","sugar","nuts"]],
 ["bakery","スイーツ・カフェ","ベーカリー（パン屋）","🥐","#c98d4b","焼きたてパンの香りが漂う店。",["family","ol","elder"],["洋","主食","甘"],"grill",["flour","butter","egg","anko"]],
-["cafe","スイーツ・カフェ","カフェ","☕","#8a6d4f","コーヒーと軽食でのんびり時間。",["ol","couple","health"],["洋","甘","さっぱり"],"warm",["coffee","bread","egg","salad_dummy"]],
+["cafe","スイーツ・カフェ","カフェ","☕","#8a6d4f","コーヒーと軽食でのんびり時間。",["ol","couple","health"],["洋","甘","さっぱり"],"warm",["coffee","bread","egg","saladchicken"]],
 ["cake","スイーツ・カフェ","ケーキ屋さん","🍰","#e2708a","ショーケースに並ぶ宝石みたいなケーキ。",["ol","family","couple"],["甘","デザート","洋"],"mix",["sponge","cream","ichigo","choco"]],
 ["sweets","スイーツ・カフェ","スイーツ専門店","🧁","#d16ba5","パフェもプリンも。甘いもの天国。",["young","ol","couple"],["甘","デザート"],"chill",["icecream","custard","ichigo","caramel"]],
 ["cookie","スイーツ・カフェ","クッキー屋さん","🍪","#b07d4f","焼きたてクッキーとギフト箱。",["ol","family","tourist"],["甘","デザート","洋"],"grill",["cookiedough","choco","nuts","butter"]],
@@ -546,10 +679,11 @@ function deleteSlot(i){
 function newSave(shopName, genreId){
   const g = GENRE_BY_ID[genreId];
   const st = {
-    v: VERSION, shopName, genreId, day: 1, money: 300000,
+    v: VERSION, shopName, genreId, day: 1, money: 1000000,
     stars: 3.0, reviewCount: 0, cumSales: 0, level: 1,
     stock: {}, avgCost: {}, recipes: [], menu: [], seq: 1,
     seats: 8, interior: 0, menuBonus: 0,
+    staff: [], candidates: [], candDay: 0,
     equip: {fryer:false, steamer:false, fridge:false, oven:false},
     expandLv: 0, hours: "normal", reviews: [],
     hist: {}, lastDay: null, bizDone: false, daySpend: 0,
@@ -671,6 +805,61 @@ function starsStr(v){ const f = Math.round(v); return "★".repeat(Math.max(1, f
 </script>
 <script>
 "use strict";
+/* ================= 店の進化ステージ ================= */
+const STAGES = [
+  {name:"屋台",         icon:"🎪", deco:"",               queue:""},
+  {name:"小さなお店",   icon:"🏠", deco:"🪴",             queue:""},
+  {name:"人気店",       icon:"🏪", deco:"🏮🪴🏮",         queue:"🧑"},
+  {name:"大きなお店",   icon:"🏬", deco:"🏮🌷🏮",         queue:"🧑🧑"},
+  {name:"有名店",       icon:"🌟", deco:"✨🏮🌷🏮✨",     queue:"🧑🧑🧑"},
+  {name:"街道一の名店", icon:"👑", deco:"✨🏮👑🏮✨",     queue:"🧑🧑🧑🧑"},
+];
+const LEVEL_THRESH = [0, 100000, 300000, 700000, 1500000, 3000000];
+function stageOf(level){ return Math.min(5, Math.max(0, (level || 1) - 1)); }
+function stageName(level){ return STAGES[stageOf(level)].name; }
+
+/* ================= 従業員 ================= */
+const STAFF_ROLES = {
+  cook:{name:"調理スタッフ", icon:"👨‍🍳"},
+  hall:{name:"接客スタッフ", icon:"💁"},
+  all:{name:"万能スタッフ", icon:"🌟"},
+};
+const STAFF_NAMES = ["ゆうた","さくら","れん","みお","そら","はると","あおい","りく","ひな","かいと","めい","たいが","こはる","しゅん","あかり","りょう","なな","けんと","ももか","ゆずき"];
+function staffSlots(){ return stageOf(S.level) + 1; }   // 屋台1人 → 名店6人
+function staffWageBase(role, skill){
+  let base = skill >= 3 ? 12500 : skill === 2 ? 9800 : 7800;   // 日給（時給換算で現実的な額）
+  if(role === "all") base *= 1.15;
+  return Math.round(base / 100) * 100;
+}
+function genCandidates(day){
+  const r = rng(day * 31337 + 555);
+  const names = STAFF_NAMES.slice();
+  const out = [];
+  for(let i = 0; i < 3; i++){
+    const name = names.splice(Math.floor(r() * names.length), 1)[0];
+    const role = ["cook","hall","all"][Math.floor(r() * 3)];
+    const skill = r() < 0.22 ? 3 : r() < 0.55 ? 2 : 1;
+    const wage = Math.round(staffWageBase(role, skill) * (0.92 + r() * 0.16) / 100) * 100;
+    out.push({ name, role, skill, wage });
+  }
+  return out;
+}
+function staffPower(){
+  let cook = 0, hall = 0;
+  (S.staff || []).forEach(e=>{
+    if(e.role === "cook") cook += e.skill;
+    else if(e.role === "hall") hall += e.skill;
+    else { cook += e.skill * 0.6; hall += e.skill * 0.6; }
+  });
+  return { cook, hall };
+}
+function totalWages(){ return (S.staff || []).reduce((s, e)=> s + e.wage, 0); }
+function ensureFields(){
+  if(!S) return;
+  if(!Array.isArray(S.staff)) S.staff = [];
+  if(S.candDay !== S.day || !Array.isArray(S.candidates)){ S.candidates = genCandidates(S.day); S.candDay = S.day; }
+}
+
 /* ================= 画面遷移 ================= */
 function show(id){
   ["scr-slots","scr-create","scr-game"].forEach(x=> $("#"+x).classList.toggle("hidden", x !== id));
@@ -776,6 +965,7 @@ $("#btn-create").addEventListener("click", ()=>{
 
 /* ================= ゲーム画面の基本描画 ================= */
 function enterGame(){
+  ensureFields();
   view = "buy";
   show("scr-game");
   renderAll();
@@ -792,8 +982,9 @@ function renderHUD(){
   $("#hud-money").textContent = yen(S.money);
   $("#hud-stars").textContent = S.stars.toFixed(1);
   $("#hud-seats").textContent = S.seats;
+  $("#hud-staff").textContent = (S.staff || []).length + "人";
   const steps = [["buy","①仕入れ"],["cook","②開発"],["menu","③メニュー"],["biz","④営業"],["grow","⑤決算・拡張"]];
-  const order = {buy:0, cook:1, menu:2, biz:3, grow:4, net:4};
+  const order = {buy:0, cook:1, menu:2, biz:3, grow:4, net:4, staff:4};
   $("#steps").innerHTML = steps.map(([v, label], i)=>{
     let cls = "";
     if(v === view) cls = "now"; else if(i < order[view]) cls = "done";
@@ -802,12 +993,17 @@ function renderHUD(){
 }
 function shopHTML(snap, isFriend){
   const g = GENRE_BY_ID[snap.genreId] || GENRE_BY_ID["restaurant"];
+  const stage = stageOf(snap.level || 1);
+  const stg = STAGES[stage];
   return `<div class="shopview ${isFriend?'friend':''}">
+    ${stage >= 3 ? `<div style="margin:0 34px;background:var(--card);border:2px solid var(--line);border-bottom:none;border-radius:10px 10px 0 0;padding:2px 0;font-size:.95rem;letter-spacing:.6em">🪟🪟🪟</div>` : ""}
     <div class="awning" style="background:repeating-linear-gradient(90deg, ${g.color} 0 22px, #fff8 22px 44px)"></div>
     <div class="shopbody">
-      <div class="sign">${g.icon} ${esc(snap.shopName)}</div>
-      <div class="small">${esc(g.name)} ／ 店レベル${snap.level||1} ／ <span class="stars">${starsStr(snap.stars||3)}</span> ${Number(snap.stars||3).toFixed(1)}</div>
+      <div class="sign">${stg.icon} ${g.icon} ${esc(snap.shopName)}</div>
+      <div class="small">${esc(g.name)} ／ ${stg.name}（店レベル${snap.level||1}） ／ <span class="stars">${starsStr(snap.stars||3)}</span> ${Number(snap.stars||3).toFixed(1)}</div>
+      ${stg.deco ? `<div style="font-size:1.05rem;line-height:1.3">${stg.deco}</div>` : ""}
       <div class="small">看板メニュー：${esc(snap.signature || "（まだなし）")}</div>
+      ${stg.queue ? `<div class="small">🚶 行列ができています：${stg.queue}</div>` : ""}
       ${isFriend ? '<button class="btn sub" id="btn-visit" style="margin-top:6px">🔍 視察する</button>' : ""}
     </div></div>`;
 }
@@ -855,6 +1051,7 @@ function renderPanel(){
   else if(view === "menu") renderMenu(p);
   else if(view === "biz") renderBiz(p);
   else if(view === "grow") renderGrow(p);
+  else if(view === "staff") renderStaff(p);
   else if(view === "net") renderNet(p);
 }
 
@@ -1098,7 +1295,7 @@ function renderBiz(p){
     p.innerHTML = `<div class="card">
       <h3>🏮 営業をはじめよう</h3>
       <p class="small">今日の天気：${S.weather} ／ ${WEEKDAYS[weekdayOf(S.day)]}曜日 ／ 営業時間：${S.hours==="short"?"みじかめ（3時間）":S.hours==="long"?"ながめ（8時間）":"ふつう（5時間）"}<br>
-      メニュー ${S.menu.length}品 ／ 席数 ${S.seats} ／ 評判 ⭐${S.stars.toFixed(1)}</p>
+      メニュー ${S.menu.length}品 ／ 席数 ${S.seats} ／ 評判 ⭐${S.stars.toFixed(1)}${(S.staff||[]).length ? `<br>👥 店員 ${S.staff.length}人 出勤（給料 ${yen(totalWages())} は決算で支払い）` : ""}</p>
       <p class="small">お客さんは「今日食べたいもの」を持って来ます。需要に合う料理ほど売れます。途中で<b>早めに閉店</b>もできます。</p>
       <button class="btn big" id="btn-open" ${S.menu.length ? "" : "disabled"}>🏮 開店する！</button>
       ${S.menu.length ? "" : '<p class="small" style="color:var(--bad);font-weight:700">メニューが空です。「メニュー」から料理を載せてください。</p>'}
@@ -1123,13 +1320,16 @@ function startBiz(p){
   const w = WEATHERS.find(x=>x.name === S.weather) || WEATHERS[2];
   const wd = weekdayOf(S.day);
   const hoursF = S.hours === "short" ? 0.6 : S.hours === "long" ? 1.5 : 1;
-  let base = (5 + S.seats * 0.9 + (S.level - 1) * 2.5) * hoursF * w.foot * (0.65 + S.stars * 0.14);
+  const pw = staffPower();
+  let base = (12 + S.seats * 1.4 + (S.level - 1) * 3) * hoursF * w.foot * (0.65 + S.stars * 0.14);
+  base *= 1 + pw.hall * 0.09;   // 接客スタッフが多いほど客足が伸びる
   base *= 0.9 + Math.random() * 0.25;
   const total = Math.max(3, Math.round(base));
-  biz = { total, done: 0, sales: 0, cogs: 0, soldCount: 0, satSum: 0, satN: 0,
+  biz = { total, done: 0, sales: 0, cogs: 0, soldCount: 0, satSum: 0, satN: 0, pw,
           reviews: [], log: ["🏮 開店しました！"], face: "😊", timer: null, moodTags: w.tags.slice() };
+  if(S.staff.length) biz.log.unshift(`👥 店員${S.staff.length}人が出勤！調理★${pw.cook.toFixed(1)}／接客★${pw.hall.toFixed(1)}`);
   renderBiz(p);
-  biz.timer = setInterval(()=> stepBiz(p), 650);
+  biz.timer = setInterval(()=> stepBiz(p), Math.max(280, 650 - pw.cook * 35));  // 調理スタッフで回転が速くなる
 }
 function pickCustomerType(){
   const g = GENRE_BY_ID[S.genreId];
@@ -1145,6 +1345,12 @@ function pickCustomerType(){
   let sum = pool.reduce((s, x)=> s + x[1], 0), r = Math.random() * sum;
   for(const [k, wgt] of pool){ r -= wgt; if(r <= 0) return k; }
   return "young";
+}
+function pickExtraDish(C){
+  const cands = S.menu.map(id=> S.recipes.find(r=>r.id === id))
+    .filter(r=> r && servingsOf(r) > 0 && r.price <= C.budget * 2.2);
+  if(!cands.length) return null;
+  return cands[Math.floor(Math.random() * cands.length)];
 }
 function stepBiz(p){
   p = document.getElementById("panel");
@@ -1178,7 +1384,8 @@ function stepBiz(p){
     best.sold++;
     const cogs = recipeCostNow(best);
     biz.sales += best.price; biz.cogs += cogs; biz.soldCount++;
-    let sat = 2.4 + best.taste / 38 + (best.tags.includes(want) ? 0.7 : 0) + S.interior * 0.18;
+    let sat = 2.4 + best.taste / 38 + (best.tags.includes(want) ? 0.7 : 0) + S.interior * 0.18
+      + Math.min(0.7, biz.pw.cook * 0.1) + Math.min(0.5, biz.pw.hall * 0.06);   // 店員の腕と接客で満足度アップ
     const fair = cogs * 2 + best.taste * 3;
     if(best.price > fair * 1.5) sat -= 0.9;
     if(best.fail) sat -= 1.6;
@@ -1190,6 +1397,17 @@ function stepBiz(p){
       const pool = best.fail ? REVIEWS_FAIL : sat >= 3.8 ? REVIEWS_GOOD : sat >= 2.6 ? REVIEWS_MID : REVIEWS_BAD;
       biz.reviews.push({ text: pool[Math.floor(Math.random() * pool.length)].replace("{d}", best.name), stars: Math.round(sat), bad: sat < 2.6 || best.fail });
     }
+    // 調理スタッフの手際で「追加注文」をさばけることがある
+    if(biz.pw.cook > 0 && Math.random() < Math.min(0.45, biz.pw.cook * 0.09)){
+      const extra = pickExtraDish(C);
+      if(extra){
+        const ecogs = recipeCostNow(extra);
+        extra.ings.forEach(id=>{ S.stock[id] = Math.max(0, (S.stock[id] || 0) - 1); });
+        extra.sold++;
+        biz.sales += extra.price; biz.cogs += ecogs; biz.soldCount++;
+        biz.log.unshift(`🍳 店員の手際で追加注文！「${extra.name}」${yen(extra.price)}`);
+      }
+    }
   }
   if(biz.done >= biz.total){ finishBiz(p); return; }
   renderBiz(p);
@@ -1200,12 +1418,14 @@ function finishBiz(p){
   if(!biz) return;
   const avgSat = biz.satN ? biz.satSum / biz.satN : 3;
   const before = S.stars;
+  const wages = totalWages();
   S.stars = Math.max(1, Math.min(5, S.stars + (avgSat - 3) * 0.06 + (biz.soldCount === 0 ? -0.05 : 0)));
-  S.money += biz.sales;
+  S.money += biz.sales - wages;
   S.cumSales += biz.sales;
   S.reviewCount += biz.reviews.length;
   S.reviews = biz.reviews.slice(0, 6);
-  S.lastDay = { sales: biz.sales, cogs: Math.round(biz.cogs), spend: S.daySpend, sold: biz.soldCount,
+  S.lastDay = { sales: biz.sales, cogs: Math.round(biz.cogs), spend: S.daySpend, sold: biz.soldCount, wages,
+                staffN: (S.staff || []).length,
                 customers: biz.total, served: biz.satN, starBefore: before, starAfter: S.stars, hours: S.hours };
   const newLevel = levelFromSales(S.cumSales);
   S.levelUp = newLevel > S.level; S.level = newLevel;
@@ -1218,14 +1438,15 @@ function finishBiz(p){
 }
 function renderSettlement(p, fresh){
   const d = S.lastDay; if(!d){ p.innerHTML = '<div class="card"><p class="small">まだ決算がありません。</p></div>'; return; }
-  const profit = d.sales - d.cogs - d.spend;
+  const profit = d.sales - d.cogs - d.spend - (d.wages || 0);
   p.innerHTML = `<div class="card">
     <h3>🧾 ${S.day}日目の決算</h3>
-    ${S.levelUp ? '<p style="font-weight:800;color:var(--accent)">🎉 店レベルが ' + S.level + ' に上がりました！お客さんが増えやすくなります</p>' : ""}
+    ${S.levelUp ? '<p style="font-weight:800;color:var(--accent)">🎉 店レベルが ' + S.level + ' に上がりました！店が「' + STAGES[stageOf(S.level)].icon + stageName(S.level) + '」に進化✨（店員枠 ' + staffSlots() + '人・来客アップ）</p>' : ""}
     <div class="kv"><span>来客数</span><b>${d.customers}人（注文 ${d.served}人）</b></div>
     <div class="kv"><span>売上</span><b>${yen(d.sales)}（${d.sold}食）</b></div>
     <div class="kv"><span>料理の原価</span><b>− ${yen(d.cogs)}</b></div>
     <div class="kv"><span>今日の仕入れ</span><b>− ${yen(d.spend)}</b></div>
+    ${d.wages ? `<div class="kv"><span>人件費（店員${d.staffN}人分）</span><b>− ${yen(d.wages)}</b></div>` : ""}
     <div class="kv"><span>今日の収支</span><b style="color:${profit>=0?'var(--good)':'var(--bad)'}">${profit>=0?'+':''}${yen(profit)}</b></div>
     <div class="kv"><span>評判</span><b>⭐ ${d.starBefore.toFixed(1)} → ${d.starAfter.toFixed(1)}</b></div>
     <div class="kv"><span>所持金</span><b>${yen(S.money)}</b></div>
@@ -1237,11 +1458,70 @@ function renderSettlement(p, fresh){
   </div>`;
   p.querySelector("#btn-nextday").addEventListener("click", ()=>{
     S.day++; S.bizDone = false; S.daySpend = 0; S.lastDay = null; S.levelUp = false;
-    rollMarket(S); saveGame();
+    rollMarket(S); ensureFields(); saveGame();
     view = "buy"; renderAll();
     toast(S.day + "日目のはじまりです");
   });
   p.querySelector("#btn-toslots").addEventListener("click", ()=>{ saveGame(); S = null; curSlot = -1; renderSlots(); show("scr-slots"); });
+}
+
+/* ================= 👥 従業員 ================= */
+function renderStaff(p){
+  ensureFields();
+  const stage = stageOf(S.level), stg = STAGES[stage];
+  const slots = staffSlots();
+  const pw = staffPower();
+  const full = S.staff.length >= slots;
+  let html = `<div class="card">
+    <h3>👥 従業員 ― 雇用と求人</h3>
+    <p class="small">店員を雇うと営業がパワーアップします。給料は<b>日給制で、毎日の決算で支払い</b>ます。求人リストは毎日入れ替わります。</p>
+    <div class="kv"><span>店の進化</span><b>${stg.icon} ${stg.name}（店レベル${S.level}）</b></div>
+    <div class="kv"><span>現在の店員</span><b>${S.staff.length} / ${slots}人</b></div>
+    <div class="kv"><span>給料の合計</span><b>${yen(totalWages())} / 日</b></div>
+    <div class="kv"><span>🍳 調理パワー ★${pw.cook.toFixed(1)}</span><b>満足度アップ＋追加注文＋回転が速い</b></div>
+    <div class="kv"><span>💁 接客パワー ★${pw.hall.toFixed(1)}</span><b>来客数アップ＋満足度アップ</b></div>
+    <h3 style="margin-top:12px">🧑‍🤝‍🧑 在籍中の店員</h3>
+    ${S.staff.length ? S.staff.map((e, i)=>`
+      <div class="ingrow">
+        <span class="em">${STAFF_ROLES[e.role].icon}</span>
+        <span><span class="nm">${esc(e.name)}さん</span><br>
+        <span class="small">${STAFF_ROLES[e.role].name} ／ スキル ${"★".repeat(e.skill)}${"☆".repeat(3 - e.skill)} ／ 日給 ${yen(e.wage)}</span></span>
+        <span class="pr"><button class="btn sub" data-fire="${i}">解雇する</button></span>
+      </div>`).join("") : '<p class="small">まだ店員はいません。下の求人から雇えます。</p>'}
+    <h3 style="margin-top:12px">📝 今日の求人（${S.day}日目）</h3>
+    ${S.candidates.length ? S.candidates.map((c, i)=>`
+      <div class="ingrow">
+        <span class="em">${STAFF_ROLES[c.role].icon}</span>
+        <span><span class="nm">${esc(c.name)}さん</span><br>
+        <span class="small">${STAFF_ROLES[c.role].name} ／ スキル ${"★".repeat(c.skill)}${"☆".repeat(3 - c.skill)} ／ 日給 ${yen(c.wage)}</span></span>
+        <span class="pr"><button class="btn" data-hire="${i}" ${full ? "disabled" : ""}>雇う</button></span>
+      </div>`).join("") : '<p class="small">今日の求人はもうありません。明日また新しい人が来ます。</p>'}
+    ${full ? '<p class="small" style="font-weight:700">店員枠がいっぱいです。店が進化すると枠が増えます（最大6人）。</p>' : ""}
+    <p class="small">💡 調理スタッフは料理の満足度を上げ、忙しい時の「追加注文」もさばいてくれます。接客スタッフは客足と満足度を伸ばします。万能スタッフは両方を少しずつ。</p>
+  </div>`;
+  p.innerHTML = html;
+  p.querySelectorAll("[data-hire]").forEach(b=> b.addEventListener("click", ()=>{
+    const i = +b.dataset.hire, c = S.candidates[i];
+    if(!c || S.staff.length >= staffSlots()) return;
+    S.staff.push(c);
+    S.candidates.splice(i, 1);
+    saveGame();
+    toast(`${c.name}さんを雇いました！`);
+    renderAll();
+  }));
+  p.querySelectorAll("[data-fire]").forEach(b=> b.addEventListener("click", ()=>{
+    const i = +b.dataset.fire, e = S.staff[i];
+    modal(`<h3>店員を解雇しますか？</h3>
+      <p class="small">${esc(e ? e.name : "")}さん（${e ? STAFF_ROLES[e.role].name : ""}／日給 ${e ? yen(e.wage) : ""}）を解雇します。今日の分の給料は今まで通り決算で支払われます。</p>
+      <button class="btn bad big" id="m-fire">解雇する</button>
+      <button class="btn sub big" style="margin-top:8px" onclick="closeModal()">やめる</button>`);
+    $("#m-fire").addEventListener("click", ()=>{
+      S.staff.splice(i, 1);
+      saveGame(); closeModal();
+      toast("解雇しました");
+      renderAll();
+    });
+  }));
 }
 
 /* ================= ⑤ 拡張 ================= */
@@ -1259,7 +1539,17 @@ function renderGrow(p){
     {key:"sign", icon:"🪧", name:"看板リニューアル", desc:"評判が少し上がり、客足が良くなります", cost: 30000, can: true, act: ()=>{ S.stars = Math.min(5, S.stars + 0.15); }},
     {key:"expand", icon:"🏠", name:"店舗拡張工事", desc:"席 +8・メニュー枠 +2 の大型工事", cost: 300000, can: true, act: ()=>{ S.seats += 8; S.menuBonus += 2; S.expandLv++; }},
   ];
+  const stage = stageOf(S.level), stg = STAGES[stage];
+  const nextTh = stage < 5 ? LEVEL_THRESH[stage + 1] : null;
+  const prevTh = LEVEL_THRESH[stage];
+  const prog = nextTh ? Math.min(100, Math.round((S.cumSales - prevTh) / (nextTh - prevTh) * 100)) : 100;
   let html = `<div class="card">
+    <h3>${stg.icon} 店の進化：${stg.name}（店レベル${S.level}）</h3>
+    <div class="tastebar"><i style="width:${prog}%"></i></div>
+    <p class="small">累計売上 ${yen(S.cumSales)}${nextTh ? ` ／ 次の進化「${STAGES[stage + 1].icon}${STAGES[stage + 1].name}」まで あと ${yen(nextTh - S.cumSales)}` : " ／ 最高ランク到達！街道一の名店です👑"}<br>
+    進化すると：来客数が増える・店員枠が増える（現在 ${staffSlots()}人）・通りの店構えが豪華になります。</p>
+  </div>
+  <div class="card">
     <h3>🔨 店の拡張・設備投資</h3>
     <p class="small">ロックはありません。<b>お金があればいつでも買えます。</b>所持金：${yen(S.money)}</p>
     ${S.bizDone && S.lastDay ? '<p class="small">今日の決算は「営業」タブで見られます。次の日へ進むのもそちらから。</p>' : ""}
