@@ -173,7 +173,7 @@ select{font-family:inherit; font-size:1rem; padding:6px 10px; border-radius:12px
 </head>
 <body>
 <div id="app">
-  <div id="banner">🍳 クッキング街道 <span class="ver">バージョン 4</span></div>
+  <div id="banner">🍳 クッキング街道 <span class="ver">バージョン 5</span></div>
 
   <!-- ===== セーブスロット ===== -->
   <section id="scr-slots">
@@ -242,9 +242,9 @@ select{font-family:inherit; font-size:1rem; padding:6px 10px; border-radius:12px
 <script>
 "use strict";
 /* ============================================================
-   クッキング街道 バージョン4
+   クッキング街道 バージョン5
    ============================================================ */
-const VERSION = "4";
+const VERSION = "5";
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 const yen = n => "¥" + Math.round(n).toLocaleString("ja-JP");
@@ -663,39 +663,143 @@ const REVIEWS_NONE = [
 </script>
 <script>
 "use strict";
-/* ================= セーブ（スロット＋バックアップ保護） ================= */
+/* ================= セーブ（スロット＋二重バックアップ保護） =================
+   方針：保存は「本体＋バックアップ2世代」。保存時は書き込み後に読み戻して検証し、
+   バックアップへは「検証を通った古いデータ」だけを世代交代させる（壊れたデータで
+   予備まで上書きしない）。読み込みは 本体→予備1→予備2 の順に検証し、必ずどれか
+   から復旧する。読めないデータが残っている場合は「空き」と偽らず正直に表示し、
+   黙って初期化することは絶対にしない。 */
 const SLOT_N = 3;
 const skey = i => "cookst_slot" + i;
 const bkey = i => "cookst_slot" + i + "_bak";
+const bkey2 = i => "cookst_slot" + i + "_bak2";
 let curSlot = -1;
 let S = null;           // 現在のセーブデータ
 let view = "buy";       // 現在の画面
 let friendShop = null;  // 通信で受け取った友達の店
+let bizRunning = false; // 営業中フラグ（営業中は自動保存を止め、途中状態だけ保存される不公平を防ぐ）
 
+function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function lsSet(k, v){ try{ localStorage.setItem(k, v); return true; }catch(e){ return false; } }
+function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
+
+function isValidSave(d){
+  return !!d && typeof d === "object"
+    && typeof d.shopName === "string" && d.shopName.length > 0
+    && typeof d.genreId === "string" && !!GENRE_BY_ID[d.genreId]
+    && d.stock && typeof d.stock === "object" && !Array.isArray(d.stock)
+    && Array.isArray(d.recipes) && Array.isArray(d.menu)
+    && typeof d.money === "number" && isFinite(d.money);
+}
+/* 壊れかけのセーブを、既存データ（特にお金・在庫・レシピ）を捨てずに、
+   足りないフィールドだけ補って直す */
+function sanitizeSave(d){
+  const out = Object.assign({}, d);
+  out.day = (typeof d.day === "number" && isFinite(d.day) && d.day >= 1) ? Math.floor(d.day) : 1;
+  out.stars = (typeof d.stars === "number" && isFinite(d.stars)) ? Math.min(5, Math.max(1, d.stars)) : 3.0;
+  out.reviewCount = +d.reviewCount || 0;
+  out.cumSales = (typeof d.cumSales === "number" && isFinite(d.cumSales)) ? d.cumSales : 0;
+  out.level = (typeof d.level === "number" && d.level >= 1) ? Math.floor(d.level) : 1;
+  out.stock = {};
+  if(d.stock && typeof d.stock === "object") Object.keys(d.stock).forEach(k=>{
+    const v = +d.stock[k];
+    out.stock[k] = (isFinite(v) && v > 0) ? Math.floor(v) : 0;
+  });
+  out.avgCost = {};
+  if(d.avgCost && typeof d.avgCost === "object") Object.keys(d.avgCost).forEach(k=>{
+    const v = +d.avgCost[k];
+    if(isFinite(v) && v > 0) out.avgCost[k] = Math.round(v);
+  });
+  out.recipes = d.recipes.filter(r=> r && typeof r === "object" && Array.isArray(r.ings));
+  out.menu = d.menu.filter(id=> out.recipes.some(r=> r.id === id));
+  out.seq = (typeof d.seq === "number" && d.seq > 0) ? d.seq : out.recipes.length + 1;
+  out.seats = (typeof d.seats === "number" && d.seats > 0) ? Math.floor(d.seats) : 8;
+  out.interior = +d.interior || 0;
+  out.menuBonus = +d.menuBonus || 0;
+  out.staff = Array.isArray(d.staff) ? d.staff : [];
+  out.candidates = Array.isArray(d.candidates) ? d.candidates : [];
+  out.candDay = +d.candDay || 0;
+  out.equip = Object.assign({fryer:false, steamer:false, fridge:false, oven:false}, (d.equip && typeof d.equip === "object") ? d.equip : {});
+  out.expandLv = +d.expandLv || 0;
+  out.hours = ["short","normal","long"].includes(d.hours) ? d.hours : "normal";
+  out.reviews = Array.isArray(d.reviews) ? d.reviews : [];
+  out.hist = (d.hist && typeof d.hist === "object") ? d.hist : {};
+  out.lastDay = (d.lastDay && typeof d.lastDay === "object") ? d.lastDay : null;
+  out.bizDone = !!d.bizDone;
+  out.daySpend = +d.daySpend || 0;
+  if(!out.market || typeof out.market !== "object" || !out.weather) rollMarket(out);
+  return out;
+}
+function tryParseSave(raw){
+  if(!raw) return null;
+  try{ const d = JSON.parse(raw); return isValidSave(d) ? sanitizeSave(d) : null; }
+  catch(e){ return null; }
+}
 function saveGame(){
   if(curSlot < 0 || !S) return;
-  try{
-    const prev = localStorage.getItem(skey(curSlot));
-    if(prev) localStorage.setItem(bkey(curSlot), prev);   // 旧データをバックアップへ退避
-    localStorage.setItem(skey(curSlot), JSON.stringify(S));
-  }catch(e){ toast("⚠️ 保存に失敗しました（容量不足かも）"); }
+  let payload = null;
+  try{ payload = JSON.stringify(S); }catch(e){ payload = null; }
+  if(!payload) return;
+  const prevMain = lsGet(skey(curSlot));
+  const prevBak = lsGet(bkey(curSlot));
+  // ① 本体へ保存し、読み戻して中身が一致するか確かめる
+  const ok = lsSet(skey(curSlot), payload) && lsGet(skey(curSlot)) === payload;
+  if(!ok){
+    // 本体に書けなかった場合は予備2へ退避して、進捗そのものは失わない
+    lsSet(bkey2(curSlot), payload);
+    toast("⚠️ 保存に失敗しました（空き容量を確認してね）");
+    return;
+  }
+  // ② バックアップを世代交代（検証を通った古いデータだけを残す）
+  if(prevBak && tryParseSave(prevBak)) lsSet(bkey2(curSlot), prevBak);
+  if(prevMain && tryParseSave(prevMain)) lsSet(bkey(curSlot), prevMain);
+  else if(!prevMain) lsSet(bkey(curSlot), payload);   // 初回保存は同じ内容を予備にも置き、最初から復旧可能にする
 }
 function loadSlot(i){
-  const raw = localStorage.getItem(skey(i));
-  if(!raw) return null;
-  try{ return {data: JSON.parse(raw), recovered:false}; }
-  catch(e){
-    const bak = localStorage.getItem(bkey(i));
-    if(bak){
-      try{ const d = JSON.parse(bak); localStorage.setItem(skey(i), bak); return {data:d, recovered:true}; }
-      catch(e2){ return {data:null, recovered:false, broken:true}; }
-    }
-    return {data:null, recovered:false, broken:true};
-  }
+  const main = tryParseSave(lsGet(skey(i)));
+  if(main) return { data: main, recovered: false };
+  const bak = tryParseSave(lsGet(bkey(i)));
+  if(bak){ lsSet(skey(i), JSON.stringify(bak)); return { data: bak, recovered: true }; }
+  const bak2 = tryParseSave(lsGet(bkey2(i)));
+  if(bak2){ lsSet(skey(i), JSON.stringify(bak2)); return { data: bak2, recovered: true }; }
+  // データの痕跡があるのに読めない場合は「空きスロット」と偽らない
+  if(lsGet(skey(i)) || lsGet(bkey(i)) || lsGet(bkey2(i))) return { data: null, recovered: false, broken: true };
+  return null;
 }
 function deleteSlot(i){
-  localStorage.removeItem(skey(i));
-  localStorage.removeItem(bkey(i));
+  lsDel(skey(i)); lsDel(bkey(i)); lsDel(bkey2(i));
+}
+/* 在庫は常に「今までの累計の全体」で見る（その日に買った分だけではない） */
+function stockOf(id){ return (S && S.stock && +S.stock[id] > 0) ? Math.floor(+S.stock[id]) : 0; }
+/* 画面を閉じる・アプリを切り替える瞬間にも保存しておく（営業中は除く） */
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState === "hidden" && !bizRunning) saveGame(); });
+window.addEventListener("beforeunload", ()=>{ if(!bizRunning) saveGame(); });
+
+/* ================= バックアップコード（端末・ブラウザを変えても復元できる） ================= */
+function saveToCode(d){
+  try{ return "CK5-" + btoa(unescape(encodeURIComponent(JSON.stringify(d)))); }catch(e){ return ""; }
+}
+function codeToSave(code){
+  code = (code || "").trim().replace(/^CK\d+-/, "");
+  if(!code) return null;
+  try{ return tryParseSave(decodeURIComponent(escape(atob(code)))); }catch(e){ return null; }
+}
+function openImport(){
+  modal(`<h3>📥 バックアップコードで復元</h3>
+    <p class="small">控えておいたバックアップコードを貼り付けて、復元先のスロットを選んでください。<b>選んだスロットの今のデータは上書きされます。</b></p>
+    <textarea id="imp-code" rows="5" placeholder="CK5-...." style="width:100%;font-size:.72rem;border:2px solid var(--line);border-radius:12px;padding:8px;background:var(--card);color:var(--ink)"></textarea>
+    <div style="display:flex;gap:6px;margin-top:10px">
+      ${[0,1,2].map(i=>`<button class="btn" data-imp="${i}" style="flex:1">スロット${i+1}に復元</button>`).join("")}
+    </div>
+    <button class="btn sub big" style="margin-top:8px" onclick="closeModal()">やめる</button>`);
+  $$("#modal [data-imp]").forEach(b=> b.addEventListener("click", ()=>{
+    const d = codeToSave($("#imp-code").value);
+    if(!d){ toast("コードが読み取れませんでした"); return; }
+    const i = +b.dataset.imp, json = JSON.stringify(d);
+    lsSet(skey(i), json); lsSet(bkey(i), json);
+    closeModal(); renderSlots();
+    toast("スロット" + (i + 1) + "に復元しました！");
+  }));
 }
 
 /* ================= ベース食材（初期装備） ================= */
@@ -830,7 +934,7 @@ function suggestNames(ings, method){
 }
 function servingsOf(recipe){
   let m = Infinity;
-  recipe.ings.forEach(id=>{ m = Math.min(m, S.stock[id] || 0); });
+  recipe.ings.forEach(id=>{ m = Math.min(m, stockOf(id)); });   // 累計在庫で判定
   return m === Infinity ? 0 : m;
 }
 function recipeCostNow(recipe){ return recipe.ings.reduce((s, id)=> s + (S.avgCost[id] || ING_BY_ID[id].price), 0); }
@@ -917,6 +1021,7 @@ function renderSlots(){
         </div>
         <div style="display:flex;flex-direction:column;gap:6px">
           <button class="btn" data-act="play" data-i="${i}">▶ つづきから</button>
+          <button class="btn sub" data-act="code" data-i="${i}">💾 コード</button>
           <button class="btn sub" data-act="del" data-i="${i}">🗑️ 削除</button>
         </div></div>`;
     } else if(res && res.broken){
@@ -939,6 +1044,19 @@ function renderSlots(){
         if(res && res.data){ curSlot = i; S = res.data; if(res.recovered) toast("バックアップから復旧しました"); enterGame(); }
         else toast("データが読み込めませんでした");
       }
+      if(act === "code"){
+        const code = saveToCode(res.data);
+        modal(`<h3>💾 バックアップコード</h3>
+          <p class="small">このコードをメモやメッセージに控えておくと、ブラウザや端末を変えても、タイトル画面の「📥 バックアップコードで復元する」からお店を戻せます。</p>
+          <textarea id="m-code" readonly rows="5" style="width:100%;font-size:.72rem;border:2px solid var(--line);border-radius:12px;padding:8px;background:var(--card);color:var(--ink)">${esc(code)}</textarea>
+          <button class="btn big" id="m-copy" style="margin-top:8px">📋 コードをコピー</button>
+          <button class="btn sub big" style="margin-top:8px" onclick="closeModal()">とじる</button>`);
+        $("#m-copy").addEventListener("click", ()=>{
+          const ta = $("#m-code"); ta.select();
+          if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(()=> toast("コピーしました"), ()=> toast("長押しでコピーしてね"));
+          else { try{ document.execCommand("copy"); toast("コピーしました"); }catch(e){ toast("長押しでコピーしてね"); } }
+        });
+      }
       if(act === "del"){
         modal(`<h3>🗑️ 本当に削除しますか？</h3>
           <p class="small">スロット${i+1}のお店のデータ（バックアップ含む）が完全に消えます。この操作は元に戻せません。</p>
@@ -948,6 +1066,17 @@ function renderSlots(){
       }
     });
   });
+  const impBtn = document.createElement("button");
+  impBtn.className = "btn sub big";
+  impBtn.style.marginTop = "4px";
+  impBtn.textContent = "📥 バックアップコードで復元する";
+  impBtn.addEventListener("click", openImport);
+  box.appendChild(impBtn);
+  const note = document.createElement("p");
+  note.className = "small";
+  note.style.textAlign = "center";
+  note.textContent = "セーブは本体＋バックアップ2世代で自動保護されます。端末やブラウザを変えるときは各スロットの「💾 コード」が使えます。";
+  box.appendChild(note);
 }
 
 /* ================= 新規作成（ジャンル選択） ================= */
@@ -1110,7 +1239,8 @@ function renderBuy(p){
     <div id="buylist"></div>
     <div class="kv"><span>今日の仕入れ合計</span><b>${yen(S.daySpend)}</b></div>
     <div class="kv"><span>所持金</span><b>${yen(S.money)}</b></div>
-  </div>`;
+  </div>
+  <div id="restock"></div>`;
   p.innerHTML = html;
   p.querySelectorAll("[data-sup]").forEach(b=> b.addEventListener("click", ()=>{ supTab = b.dataset.sup; renderBuy(p); }));
   p.querySelectorAll("[data-bc]").forEach(b=> b.addEventListener("click", ()=>{ buyCat = b.dataset.bc; renderBuy(p); }));
@@ -1119,16 +1249,18 @@ function renderBuy(p){
   const bt = p.querySelector("#buystockonly");
   if(bt) bt.addEventListener("click", ()=>{ buyStockOnly = !buyStockOnly; renderBuy(p); });
   renderBuyList(p);
+  renderRestock(p);
 }
 function renderBuyList(p){
   const box = p.querySelector("#buylist"); if(!box) return;
   const q = buySearch.trim();
+  const usedIds = new Set(); S.recipes.forEach(r=> r.ings.forEach(x=> usedIds.add(x)));
   const ids = ING.map(a=>a[0]).filter(id=>{
     const ing = ING_BY_ID[id];
     if(buyCat !== "すべて" && ing.cat !== buyCat) return false;
     if(supTab === "whole" && !S.wholeList.includes(id)) return false;
     if(q && !ing.name.includes(q)) return false;
-    if(buyStockOnly && (S.stock[id] || 0) <= 0) return false;
+    if(buyStockOnly && stockOf(id) <= 0) return false;
     return true;
   });
   box.innerHTML = ids.map(id=>{
@@ -1138,10 +1270,11 @@ function renderBuyList(p){
     const diffHtml = supTab === "market"
       ? (diff > 0 ? `<span class="up">↗ +${diff}</span>` : diff < 0 ? `<span class="down">↘ ${diff}</span>` : `<span class="small">→ ±0</span>`) : "";
     const isSale = supTab === "super" && S.specials.includes(id);
+    const isOut = stockOf(id) <= 0 && usedIds.has(id);
     return `<div class="ingrow">
       <span class="em">${ing.emoji}</span>
-      <span><span class="nm">${ing.name}</span> ${isSale?'<span class="salebadge">特売!</span>':""}<br>
-      <span class="small">${ing.cat} ／ 在庫 ${S.stock[id]||0}個</span></span>
+      <span><span class="nm">${ing.name}</span> ${isSale?'<span class="salebadge">特売!</span>':""}${isOut?'<span class="salebadge">⚠️在庫切れ</span>':""}<br>
+      <span class="small">${ing.cat} ／ 在庫 ${stockOf(id)}個${usedIds.has(id) ? " ／ 🍽️料理で使用中" : ""}</span></span>
       <span class="pr"><b>${yen(price)}</b> ${diffHtml}<br>
       <button class="qtybtn" data-buy="-1" data-id="${id}">−</button>
       <button class="qtybtn" data-buy="1" data-id="${id}">＋</button>
@@ -1150,7 +1283,7 @@ function renderBuyList(p){
   }).join("") || '<p class="small">条件に合う食材がありません。検索や「在庫ありだけ」を変えてみてね。</p>';
   box.querySelectorAll("[data-buy]").forEach(b=> b.addEventListener("click", ()=>{
     buyIng(b.dataset.id, +b.dataset.buy);
-    renderBuyList(p); renderHUD();
+    renderBuyList(p); renderHUD(); renderRestock(p);
     const t = p.querySelectorAll(".kv b"); if(t.length) { t[0].textContent = yen(S.daySpend); t[1].textContent = yen(S.money); }
   }));
 }
@@ -1175,6 +1308,80 @@ function buyIng(id, qty){
     S.daySpend = Math.max(0, S.daySpend - Math.round(price * n * 0.5));
   }
   saveGame();
+}
+
+/* ================= 🔁 メニュー食材の補充（再購入＆在庫切れ表示） ================= */
+/* 過去にメニューで使った（＝レシピに登録された）食材の一覧を作る */
+function menuIngIds(){
+  const out = [];
+  const add = id=>{ if(!out.includes(id)) out.push(id); };
+  S.menu.map(id=> S.recipes.find(r=>r.id === id)).filter(Boolean).forEach(r=> r.ings.forEach(add));
+  S.recipes.forEach(r=> r.ings.forEach(add));   // メニューから外した料理の食材も「過去に使った食材」として含める
+  return out;
+}
+function buySilent(id, qty){
+  if(qty <= 0) return false;
+  if(supTab === "whole" && qty < 5) qty = 5;
+  const price = priceOf(id, supTab);
+  const rate = bulkRate(supTab, qty);
+  const total = Math.round(price * qty * rate);
+  if(S.money < total) return false;
+  S.money -= total; S.daySpend += total;
+  const prevQty = stockOf(id), prevAvg = S.avgCost[id] || price;
+  S.stock[id] = prevQty + qty;
+  S.avgCost[id] = Math.round((prevAvg * prevQty + price * rate * qty) / S.stock[id]);
+  return true;
+}
+function renderRestock(p){
+  const box = p.querySelector("#restock"); if(!box) return;
+  const ids = menuIngIds();
+  if(!ids.length){ box.innerHTML = ""; return; }
+  const supLabel = {market:"市場", super:"スーパー", whole:"卸売市場"}[supTab];
+  const sorted = ids.slice().sort((a, b)=> stockOf(a) - stockOf(b));
+  const out = sorted.filter(id=> stockOf(id) <= 0);
+  const need = sorted.filter(id=> stockOf(id) < 10);
+  const restockCost = need.reduce((s, id)=>{
+    let q = 10 - stockOf(id); if(supTab === "whole" && q < 5) q = 5;
+    return s + Math.round(priceOf(id, supTab) * q * bulkRate(supTab, q));
+  }, 0);
+  box.innerHTML = `<div class="card">
+    <h3>🔁 メニューの食材を補充</h3>
+    <p class="small">過去にメニューで使った食材の一覧です。在庫は<b>今までの累計</b>で数えています。足りない分はここからすぐ買い直せます（仕入れ先：${supLabel}）。</p>
+    ${out.length
+      ? `<p class="small" style="color:var(--bad);font-weight:700">⚠️ 在庫切れ：${out.map(id=> ING_BY_ID[id].emoji + ING_BY_ID[id].name).join("、")} ― これらを使う料理は今は作れません</p>`
+      : '<p class="small" style="font-weight:700">✅ メニューで使う食材はそろっています</p>'}
+    ${sorted.map(id=>{
+      const ing = ING_BY_ID[id], st = stockOf(id);
+      const usedBy = (S.recipes.find(r=> r.ings.includes(id)) || {}).name || "";
+      return `<div class="ingrow">
+        <span class="em">${ing.emoji}</span>
+        <span><span class="nm">${ing.name}</span> ${st <= 0 ? '<span class="salebadge">在庫切れ</span>' : ""}<br>
+        <span class="small">在庫 ${st}個 ／ 「${esc(usedBy)}」で使用 ／ ${yen(priceOf(id, supTab))}</span></span>
+        <span class="pr">
+          <button class="qtybtn" data-restock="5" data-id="${id}" style="width:auto;border-radius:999px;padding:0 10px;font-size:.85rem">+5</button>
+          <button class="qtybtn" data-restock="10" data-id="${id}" style="width:auto;border-radius:999px;padding:0 10px;font-size:.85rem">+10</button>
+        </span>
+      </div>`;
+    }).join("")}
+    ${need.length ? `<button class="btn big" id="btn-restock-all" style="margin-top:8px">🧺 在庫10未満をまとめて補充（約${yen(restockCost)}）</button>` : ""}
+  </div>`;
+  box.querySelectorAll("[data-restock]").forEach(b=> b.addEventListener("click", ()=>{
+    if(buySilent(b.dataset.id, +b.dataset.restock)){ saveGame(); toast(ING_BY_ID[b.dataset.id].name + "を買いました"); renderBuy(p); }
+    else toast("お金が足りません");
+  }));
+  const all = box.querySelector("#btn-restock-all");
+  if(all) all.addEventListener("click", ()=>{
+    let bought = 0, spent = 0;
+    menuIngIds().forEach(id=>{
+      const st = stockOf(id); if(st >= 10) return;
+      let q = 10 - st; if(supTab === "whole" && q < 5) q = 5;
+      const before = S.money;
+      if(buySilent(id, q)){ bought++; spent += before - S.money; }
+    });
+    saveGame();
+    toast(bought ? `🧺 ${bought}種類の食材を補充しました（${yen(spent)}）` : "お金が足りなくて補充できませんでした");
+    renderBuy(p);
+  });
 }
 
 /* ================= ② 料理開発 ================= */
@@ -1220,12 +1427,12 @@ function renderCookGrid(p){
   const list = ING.map(a=>ING_BY_ID[a[0]]).filter(ing=>{
     if(cookCat !== "すべて" && ing.cat !== cookCat) return false;
     if(q && !ing.name.includes(q)) return false;
-    if(cookStockOnly && (S.stock[ing.id] || 0) <= 0 && !cookSel.includes(ing.id)) return false;
+    if(cookStockOnly && stockOf(ing.id) <= 0 && !cookSel.includes(ing.id)) return false;
     return true;
   });
   box.innerHTML = list.length ? `<div class="pickgrid">${list.map(ing=>`
       <button class="pick ${cookSel.includes(ing.id)?'on':''}" data-pick="${ing.id}">
-        <span class="em">${ing.emoji}</span>${ing.name}<span class="stk">在庫 ${S.stock[ing.id]||0}</span>
+        <span class="em">${ing.emoji}</span>${ing.name}<span class="stk">在庫 ${stockOf(ing.id)}</span>
       </button>`).join("")}</div>`
     : '<p class="small">条件に合う食材がありません。検索や「在庫ありだけ」を変えてみてね。</p>';
   box.querySelectorAll("[data-pick]").forEach(b=> b.addEventListener("click", ()=>{
@@ -1240,7 +1447,7 @@ function renderCookPreview(p){
   if(cookSel.length < 2){ box.innerHTML = '<p class="small">食材を2つ以上選ぶと、完成予想が出ます。</p>'; return; }
   const r = cookCalc(cookSel, cookMethod, S);
   const cost = cookSel.reduce((s,id)=> s + (S.avgCost[id] || ING_BY_ID[id].price), 0);
-  const lack = cookSel.filter(id=> (S.stock[id]||0) <= 0);
+  const lack = cookSel.filter(id=> stockOf(id) <= 0);
   box.innerHTML = `<div style="border:2px solid ${r.fail?'var(--bad)':'var(--accent2)'};border-radius:14px;padding:10px">
     <div><b>完成予想：</b>${r.fail ? '😱 失敗作になりそう…' : r.taste >= 80 ? '🤩 大成功の予感！' : r.taste >= 60 ? '😋 美味しくできそう' : '🙂 ふつうの出来かも'}</div>
     <div class="tastebar"><i style="width:${r.taste}%"></i></div>
@@ -1283,11 +1490,16 @@ function doCook(p){
 }
 function recipeHTML(r, inMenu){
   const cost = recipeCostNow(r);
+  const miss = r.ings.filter(id=> stockOf(id) <= 0);
+  const missHtml = miss.length
+    ? `<div class="small" style="color:var(--bad);font-weight:700">⚠️ 在庫切れ：${miss.map(id=> ING_BY_ID[id].emoji + ING_BY_ID[id].name).join("、")} が無いので作れません（仕入れ画面の「🔁 補充」で買えます）</div>`
+    : "";
   return `<div class="recipe ${r.fail?'fail':''}">
     <div class="rn">${r.fail ? "😱 " : "🍽️ "}${esc(r.name)} ${r.fail ? '<span class="salebadge">失敗作</span>' : ""}</div>
     <div class="small">${r.ings.map(id=>ING_BY_ID[id].emoji + ING_BY_ID[id].name).join("＋")} ／ ${METHODS[r.method].icon}${METHODS[r.method].name}</div>
     <div class="tastebar"><i style="width:${r.taste}%"></i></div>
     <div class="small">美味しさ ${r.taste} ／ 原価 ${yen(cost)} ／ 累計 ${r.sold}食 ／ 在庫で作れる数：<b>${servingsOf(r)}食</b></div>
+    ${missHtml}
     <div>${r.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>
     <div style="display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap">
       <span class="small" style="font-weight:700">価格</span>
@@ -1396,6 +1608,7 @@ function startBiz(p){
   const total = Math.max(3, Math.round(base));
   biz = { total, done: 0, sales: 0, cogs: 0, soldCount: 0, satSum: 0, satN: 0, pw,
           reviews: [], log: ["🏮 開店しました！"], face: "😊", timer: null, moodTags: w.tags.slice() };
+  bizRunning = true;
   if(S.staff.length) biz.log.unshift(`👥 店員${S.staff.length}人が出勤！調理★${pw.cook.toFixed(1)}／接客★${pw.hall.toFixed(1)}`);
   renderBiz(p);
   biz.timer = setInterval(()=> stepBiz(p), Math.max(280, 650 - pw.cook * 35));  // 調理スタッフで回転が速くなる
@@ -1426,6 +1639,14 @@ function stepBiz(p){
   if(!biz || !p) return;
   if(biz.done >= biz.total){ finishBiz(p); return; }
   biz.done++;
+  // 全メニューが在庫切れになったら、一度だけはっきり知らせる
+  if(!biz.outWarned){
+    const menuRs = S.menu.map(id=> S.recipes.find(r=>r.id === id)).filter(Boolean);
+    if(menuRs.length && menuRs.every(r=> servingsOf(r) <= 0)){
+      biz.outWarned = true;
+      biz.log.unshift("⚠️ 在庫切れで出せる料理がありません！（決算後に仕入れの「🔁 補充」で買い直せます）");
+    }
+  }
   const ck = pickCustomerType(), C = CTYPES[ck];
   // 今日の気分：客層の好み＋天気の気分から1つ
   const wants = C.tags.concat(biz.moodTags);
@@ -1493,13 +1714,21 @@ function finishBiz(p){
   S.cumSales += biz.sales;
   S.reviewCount += biz.reviews.length;
   S.reviews = biz.reviews.slice(0, 6);
+  // 在庫切れで作れなくなったメニュー料理を記録（何が無くなったか分かるように）
+  const stockOut = [];
+  S.menu.map(id=> S.recipes.find(r=>r.id === id)).filter(Boolean).forEach(r=>{
+    const miss = r.ings.filter(id=> stockOf(id) <= 0);
+    if(miss.length && servingsOf(r) <= 0) stockOut.push({ dish: r.name, miss: miss.map(id=> ING_BY_ID[id].name) });
+  });
   S.lastDay = { sales: biz.sales, cogs: Math.round(biz.cogs), spend: S.daySpend, sold: biz.soldCount, wages,
                 staffN: (S.staff || []).length,
-                customers: biz.total, served: biz.satN, starBefore: before, starAfter: S.stars, hours: S.hours };
+                customers: biz.total, served: biz.satN, starBefore: before, starAfter: S.stars, hours: S.hours,
+                stockOut: stockOut };
   const newLevel = levelFromSales(S.cumSales);
   S.levelUp = newLevel > S.level; S.level = newLevel;
   S.bizDone = true;
   biz = null;
+  bizRunning = false;
   saveGame();
   if(net.conn && net.open){ sendSnapshot(); }
   renderSettlement(p, true);
@@ -1521,6 +1750,9 @@ function renderSettlement(p, fresh){
     <div class="kv"><span>所持金</span><b>${yen(S.money)}</b></div>
     <h3 style="margin-top:12px">💬 クチコミ</h3>
     ${S.reviews.length ? S.reviews.map(r=>`<div class="review ${r.bad?'badrev':''}"><span class="stars">${"★".repeat(Math.max(1,r.stars))}${"☆".repeat(5-Math.max(1,r.stars))}</span> ${esc(r.text)}</div>`).join("") : '<p class="small">今日はクチコミがありませんでした。</p>'}
+    ${(d.stockOut && d.stockOut.length) ? `<h3 style="margin-top:12px">⚠️ 在庫切れになった料理</h3>
+    ${d.stockOut.map(o=>`<div class="review badrev">「${esc(o.dish)}」… <b>${o.miss.map(esc).join("、")}</b> が在庫切れで作れなくなりました</div>`).join("")}
+    <p class="small">仕入れ画面の「🔁 メニューの食材を補充」から、足りない食材をすぐ買い直せます。</p>` : ""}
     <p class="small">「拡張」で席や設備を買ってから、次の日へ進みましょう。</p>
     <button class="btn big" id="btn-nextday">🌅 次の日へ（${S.day + 1}日目）</button>
     <button class="btn sub big" id="btn-toslots" style="margin-top:8px">💾 セーブしてタイトルへ</button>
