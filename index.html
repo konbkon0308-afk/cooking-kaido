@@ -173,7 +173,7 @@ select{font-family:inherit; font-size:1rem; padding:6px 10px; border-radius:12px
 </head>
 <body>
 <div id="app">
-  <div id="banner">🍳 クッキング街道 <span class="ver">バージョン 2</span></div>
+  <div id="banner">🍳 クッキング街道 <span class="ver">バージョン 3</span></div>
 
   <!-- ===== セーブスロット ===== -->
   <section id="scr-slots">
@@ -242,9 +242,9 @@ select{font-family:inherit; font-size:1rem; padding:6px 10px; border-radius:12px
 <script>
 "use strict";
 /* ============================================================
-   クッキング街道 バージョン2
+   クッキング街道 バージョン3
    ============================================================ */
-const VERSION = "2";
+const VERSION = "3";
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 const yen = n => "¥" + Math.round(n).toLocaleString("ja-JP");
@@ -277,7 +277,7 @@ const METHOD_SUFFIX = {
   steam:["蒸し","のせいろ蒸し","のふんわり蒸し","の包み蒸し"],
 };
 
-/* ================= 食材（253種） =================
+/* ================= 食材（255種） =================
    [id, 名前, 絵文字, 基準価格, カテゴリ, タグ, 得意な調理法] */
 const ING = [
 ["onion","玉ねぎ","🧅",60,"野菜",["洋","旨","甘"],["grill","boil","fry","mix"]],
@@ -334,6 +334,7 @@ const ING = [
 ["wakame","わかめ","🌊",80,"魚介",["和","海","健康"],["mix","boil","cut"]],
 ["nori","のり","🍙",60,"魚介",["和","海"],["mix","cut","warm"]],
 ["rice","米","🍚",120,"主食",["和","主食"],["boil","steam","warm","mix"]],
+["shari","シャリ","🍚",130,"主食",["和","主食","海"],["mix","cut","warm","chill"]],
 ["flour","小麦粉","🌾",80,"主食",["洋","主食"],["mix","grill","fry"]],
 ["bread","パン","🍞",150,"主食",["洋","主食"],["grill","warm","cut","mix"]],
 ["pasta","パスタ","🍝",130,"主食",["洋","主食"],["boil","mix","grill"]],
@@ -372,6 +373,7 @@ const ING = [
 ["honey","はちみつ","🍯",160,"調味料",["甘","デザート"],["mix","grill","chill"]],
 ["dashi","だし","🍵",80,"調味料",["和","旨"],["boil","warm","steam"]],
 ["consomme","コンソメ","🍲",70,"調味料",["洋","旨","塩"],["boil","warm","mix"]],
+["ramensoup","ラーメンスープ","🍜",150,"調味料",["中","旨","温"],["boil","warm","mix"]],
 ["toban","豆板醤","🌶️",100,"調味料",["中","辛"],["boil","grill","mix"]],
 ["apple","りんご","🍎",120,"果物",["甘","酸","冷"],["cut","mix","chill","grill"]],
 ["banana","バナナ","🍌",60,"果物",["甘","デザート"],["cut","mix","chill","grill"]],
@@ -587,7 +589,21 @@ const GENRES = [
 ["senmon","専門・その他","なんでも専門店","⭐","#607d8b","店主のこだわりが爆発する個性派の店。",["regular","tourist","young"],["旨"],"grill",["beef","potato","cheese","egg"]],
 ["saladbar","専門・その他","サラダバー・健康食店","🥗","#4caf7d","野菜たっぷり、体にやさしい一皿。",["health","ol","elder"],["さっぱり","健康","冷"],"cut",["lettuce","avocado","tomato","yogurt"]],
 ];
-const GENRE_BY_ID = {}; GENRES.forEach(a=>{ GENRE_BY_ID[a[0]]={id:a[0],cat:a[1],name:a[2],icon:a[3],color:a[4],desc:a[5],clients:a[6],tags:a[7],method:a[8],sigs:a[9].filter(id=>ING_BY_ID[id])}; });
+/* ジャンルごとのベース食材（開店時の初期装備：最初から在庫に入っている） */
+const GENRE_BASE = {
+  teishoku:["rice","miso"], washoku:["rice","dashi"], sushi:["shari"], kaisendon:["shari"],
+  tonkatsu:["flour"], udonsoba:["udon","soba","dashi"], onigiri:["rice","nori"],
+  izakaya:["beer"], nabe:["dashi","miso"], wagashi:["anko","mochi"], bento:["rice"],
+  yakiniku:["yakinikutare"], steak:["beef"], french:["butter","cream"], italian:["pasta"],
+  pasta:["pasta"], pizza:["pizzadough"], yoshoku:["egg","rice"], restaurant:["rice"],
+  bbq:["yakinikutare"], sandwich:["bread"], chuka:["gomaabura"], ramen:["ramenmen","ramensoup"],
+  gyoza:["gyozakawa"], curry:["curryko","rice"], ethnic:["rice"], burger:["bread"],
+  takoyaki:["flour"], okonomi:["flour"], crepe:["flour"], donut:["flour"],
+  bakery:["flour","butter"], cafe:["coffee"], cake:["sponge"], sweets:["custard"],
+  cookie:["cookiedough"], gelato:["milk"], tapioca:["tapioca"], fruitparlor:["cream"],
+  deli:["mayo"], showcase:["potato"], senmon:["rice"], saladbar:["lettuce"],
+};
+const GENRE_BY_ID = {}; GENRES.forEach(a=>{ GENRE_BY_ID[a[0]]={id:a[0],cat:a[1],name:a[2],icon:a[3],color:a[4],desc:a[5],clients:a[6],tags:a[7],method:a[8],sigs:a[9].filter(id=>ING_BY_ID[id]),base:(GENRE_BASE[a[0]]||[]).filter(id=>ING_BY_ID[id])}; });
 const GENRE_CATS = ["和食","洋食・世界","中華・アジア","麺類","軽食・ファスト","スイーツ・カフェ","専門・その他"];
 
 /* ================= 客層 ================= */
@@ -675,6 +691,16 @@ function deleteSlot(i){
   localStorage.removeItem(bkey(i));
 }
 
+/* ================= ベース食材（初期装備） ================= */
+function grantBase(st){
+  const g = GENRE_BY_ID[st.genreId];
+  (g && g.base ? g.base : []).forEach(id=>{
+    st.stock[id] = (st.stock[id] || 0) + 10;
+    if(st.avgCost[id] == null) st.avgCost[id] = ING_BY_ID[id].price;
+  });
+  st.baseGiven = true;
+}
+
 /* ================= 新規セーブ ================= */
 function newSave(shopName, genreId){
   const g = GENRE_BY_ID[genreId];
@@ -690,6 +716,8 @@ function newSave(shopName, genreId){
   };
   // 看板食材の初期在庫
   g.sigs.forEach(id=>{ st.stock[id] = 6; st.avgCost[id] = ING_BY_ID[id].price; });
+  // ベース食材を初期装備として配布
+  grantBase(st);
   // 初期レシピ2品（ジャンルの傾向から自動生成）
   const mk = (a,b,method)=>{
     const r = cookCalc([a,b], method, st);
@@ -856,6 +884,7 @@ function staffPower(){
 function totalWages(){ return (S.staff || []).reduce((s, e)=> s + e.wage, 0); }
 function ensureFields(){
   if(!S) return;
+  if(!S.baseGiven){ grantBase(S); saveGame(); toast("🎒 ジャンルのベース食材が初期装備として届きました！"); }
   if(!Array.isArray(S.staff)) S.staff = [];
   if(S.candDay !== S.day || !Array.isArray(S.candidates)){ S.candidates = genCandidates(S.day); S.candDay = S.day; }
 }
@@ -949,6 +978,7 @@ function renderGDetail(){
     <div style="font-weight:800;font-size:1.05rem">${g.icon} ${esc(g.name)}</div>
     <div class="small">${esc(g.desc)}</div>
     <div class="small">🎨 店の色：<span style="display:inline-block;width:14px;height:14px;border-radius:4px;background:${g.color};vertical-align:-2px"></span> ／ 看板食材：${g.sigs.map(id=>ING_BY_ID[id].emoji + ING_BY_ID[id].name).join(" ")}</div>
+    <div class="small">🎒 初期装備（ベース食材）：${g.base.map(id=>ING_BY_ID[id].emoji + ING_BY_ID[id].name + "×10").join(" ") || "なし"}</div>
     <div class="small">得意な味の傾向：${g.tags.join("・")}（合う料理はお客さんの満足度が少し上がります）</div>
   </div>`;
 }
@@ -1056,7 +1086,7 @@ function renderPanel(){
 }
 
 /* ================= ① 仕入れ ================= */
-let supTab = "market", buyCat = "すべて";
+let supTab = "market", buyCat = "すべて", buySearch = "", buyStockOnly = false;
 function renderBuy(p){
   const w = WEATHERS.find(x=>x.name === S.weather) || WEATHERS[2];
   const supName = {market:"🏪 市場", super:"🛒 スーパー", whole:"📦 卸売市場"};
@@ -1066,6 +1096,10 @@ function renderBuy(p){
     まとめ買い割引：5個以上で市場・スーパー5%引／卸2割引まで。卸は5個から・品揃え日替わり。</p>
     <div class="supbtns">${["market","super","whole"].map(s=>`<button class="supbtn ${supTab===s?'on':''}" data-sup="${s}">${supName[s]}${s==="super"&&S.specials.length?" 🎈特売中":""}</button>`).join("")}</div>
     <div class="gtabs">${["すべて"].concat(ING_CATS).map(c=>`<button class="gtab ${buyCat===c?'on':''}" data-bc="${c}">${c}</button>`).join("")}</div>
+    <div style="display:flex;gap:6px;margin:8px 0;align-items:stretch">
+      <input type="text" id="buysearch" placeholder="🔍 食材名で検索" value="${esc(buySearch)}" style="flex:1" />
+      <button class="gtab ${buyStockOnly?'on':''}" id="buystockonly" style="flex:0 0 auto">📦 在庫ありだけ</button>
+    </div>
     <div id="buylist"></div>
     <div class="kv"><span>今日の仕入れ合計</span><b>${yen(S.daySpend)}</b></div>
     <div class="kv"><span>所持金</span><b>${yen(S.money)}</b></div>
@@ -1073,14 +1107,21 @@ function renderBuy(p){
   p.innerHTML = html;
   p.querySelectorAll("[data-sup]").forEach(b=> b.addEventListener("click", ()=>{ supTab = b.dataset.sup; renderBuy(p); }));
   p.querySelectorAll("[data-bc]").forEach(b=> b.addEventListener("click", ()=>{ buyCat = b.dataset.bc; renderBuy(p); }));
+  const bs = p.querySelector("#buysearch");
+  if(bs) bs.addEventListener("input", ()=>{ buySearch = bs.value; renderBuyList(p); });
+  const bt = p.querySelector("#buystockonly");
+  if(bt) bt.addEventListener("click", ()=>{ buyStockOnly = !buyStockOnly; renderBuy(p); });
   renderBuyList(p);
 }
 function renderBuyList(p){
   const box = p.querySelector("#buylist"); if(!box) return;
+  const q = buySearch.trim();
   const ids = ING.map(a=>a[0]).filter(id=>{
     const ing = ING_BY_ID[id];
     if(buyCat !== "すべて" && ing.cat !== buyCat) return false;
     if(supTab === "whole" && !S.wholeList.includes(id)) return false;
+    if(q && !ing.name.includes(q)) return false;
+    if(buyStockOnly && (S.stock[id] || 0) <= 0) return false;
     return true;
   });
   box.innerHTML = ids.map(id=>{
@@ -1099,7 +1140,7 @@ function renderBuyList(p){
       <button class="qtybtn" data-buy="1" data-id="${id}">＋</button>
       <button class="qtybtn" data-buy="10" data-id="${id}" style="width:auto;border-radius:999px;padding:0 10px;font-size:.85rem">+10</button></span>
     </div>`;
-  }).join("") || '<p class="small">このカテゴリの品揃えはありません。</p>';
+  }).join("") || '<p class="small">条件に合う食材がありません。検索や「在庫ありだけ」を変えてみてね。</p>';
   box.querySelectorAll("[data-buy]").forEach(b=> b.addEventListener("click", ()=>{
     buyIng(b.dataset.id, +b.dataset.buy);
     renderBuyList(p); renderHUD();
@@ -1130,16 +1171,17 @@ function buyIng(id, qty){
 }
 
 /* ================= ② 料理開発 ================= */
-let cookSel = [], cookMethod = "grill", cookCat = "すべて";
+let cookSel = [], cookMethod = "grill", cookCat = "すべて", cookSearch = "", cookStockOnly = false;
 function renderCook(p){
   let html = `<div class="card">
     <h3>🍳 料理開発</h3>
     <p class="small">食材を<b>2〜4つ</b>選んで調理法を決めると、新しい料理が完成します。相性が悪いと<b>失敗作</b>になることも…！（失敗作も安く売るか選べます）</p>
     <div class="gtabs">${["すべて"].concat(ING_CATS).map(c=>`<button class="gtab ${cookCat===c?'on':''}" data-cc="${c}">${c}</button>`).join("")}</div>
-    <div class="pickgrid" style="margin-top:6px">${ING.map(a=>ING_BY_ID[a[0]]).filter(ing=> cookCat==="すべて" || ing.cat===cookCat).map(ing=>`
-      <button class="pick ${cookSel.includes(ing.id)?'on':''}" data-pick="${ing.id}">
-        <span class="em">${ing.emoji}</span>${ing.name}<span class="stk">在庫 ${S.stock[ing.id]||0}</span>
-      </button>`).join("")}</div>
+    <div style="display:flex;gap:6px;margin:8px 0;align-items:stretch">
+      <input type="text" id="cooksearch" placeholder="🔍 食材名で検索" value="${esc(cookSearch)}" style="flex:1" />
+      <button class="gtab ${cookStockOnly?'on':''}" id="cookstockonly" style="flex:0 0 auto">📦 在庫ありだけ</button>
+    </div>
+    <div id="cookgrid"></div>
     <h3 style="margin-top:14px">🔪 調理法</h3>
     <div class="mgrid">${Object.keys(METHODS).map(m=>{
       const M = METHODS[m];
@@ -1152,12 +1194,11 @@ function renderCook(p){
   </div>`;
   p.innerHTML = html;
   p.querySelectorAll("[data-cc]").forEach(b=> b.addEventListener("click", ()=>{ cookCat = b.dataset.cc; renderCook(p); }));
-  p.querySelectorAll("[data-pick]").forEach(b=> b.addEventListener("click", ()=>{
-    const id = b.dataset.pick;
-    if(cookSel.includes(id)) cookSel = cookSel.filter(x=>x!==id);
-    else { if(cookSel.length >= 4){ toast("食材は4つまでです"); return; } cookSel.push(id); }
-    renderCook(p);
-  }));
+  const cs = p.querySelector("#cooksearch");
+  if(cs) cs.addEventListener("input", ()=>{ cookSearch = cs.value; renderCookGrid(p); });
+  const ct = p.querySelector("#cookstockonly");
+  if(ct) ct.addEventListener("click", ()=>{ cookStockOnly = !cookStockOnly; ct.classList.toggle("on", cookStockOnly); renderCookGrid(p); });
+  renderCookGrid(p);
   p.querySelectorAll("[data-m]").forEach(b=> b.addEventListener("click", ()=>{
     const m = b.dataset.m, M = METHODS[m];
     if(M.equip && !S.equip[M.equip]){ toast(M.equipName + "を「拡張」で買うと使えます"); view = "grow"; renderAll(); return; }
@@ -1165,6 +1206,27 @@ function renderCook(p){
   }));
   renderCookPreview(p);
   bindRecipeButtons(p);
+}
+function renderCookGrid(p){
+  const box = p.querySelector("#cookgrid"); if(!box) return;
+  const q = cookSearch.trim();
+  const list = ING.map(a=>ING_BY_ID[a[0]]).filter(ing=>{
+    if(cookCat !== "すべて" && ing.cat !== cookCat) return false;
+    if(q && !ing.name.includes(q)) return false;
+    if(cookStockOnly && (S.stock[ing.id] || 0) <= 0 && !cookSel.includes(ing.id)) return false;
+    return true;
+  });
+  box.innerHTML = list.length ? `<div class="pickgrid">${list.map(ing=>`
+      <button class="pick ${cookSel.includes(ing.id)?'on':''}" data-pick="${ing.id}">
+        <span class="em">${ing.emoji}</span>${ing.name}<span class="stk">在庫 ${S.stock[ing.id]||0}</span>
+      </button>`).join("")}</div>`
+    : '<p class="small">条件に合う食材がありません。検索や「在庫ありだけ」を変えてみてね。</p>';
+  box.querySelectorAll("[data-pick]").forEach(b=> b.addEventListener("click", ()=>{
+    const id = b.dataset.pick;
+    if(cookSel.includes(id)) cookSel = cookSel.filter(x=>x!==id);
+    else { if(cookSel.length >= 4){ toast("食材は4つまでです"); return; } cookSel.push(id); }
+    renderCook(p);
+  }));
 }
 function renderCookPreview(p){
   const box = p.querySelector("#cookpreview"); if(!box) return;
